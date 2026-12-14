@@ -1,0 +1,18 @@
+# Optional override: use an Ollama server already running on the Docker host
+# instead of the bundled `ollama` container.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.native-ollama.yml up --build -d
+#
+# The native server must listen on http://127.0.0.1:11434 (default Ollama)
+# and the configured OLLAMA_MODEL must be pulled beforehand.
+services:
+  ollama:
+    profiles: ["bundled-ollama"]
+
+  backend:
+    depends_on: !reset []
+    environment:
+      OLLAMA_BASE_URL: ${NATIVE_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

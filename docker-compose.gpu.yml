@@ -1,0 +1,11 @@
+# Optional GPU override for hosts with the NVIDIA Container Toolkit installed.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build -d
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
