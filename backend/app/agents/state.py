@@ -2,25 +2,46 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import TypedDict
 from uuid import UUID
 
 from app.models.enums import (
     ClassificationSource,
+    EmergencyCategory,
     FallbackReason,
     LanguageCode,
+    ObservationField,
+    ObservationStatus,
     ResponseSource,
     SessionState,
     WorkflowDecision,
 )
-from app.models.schemas import CorpusDocument, NLPClassification
+from app.models.schemas import CorpusDocument, NLPClassification, Observation
+
+
+def merge_explicit_observations(
+    *groups: Iterable[Observation],
+) -> list[Observation]:
+    """Merge explicit KNOWN facts without inventing or downgrading observations."""
+    merged: dict[ObservationField, Observation] = {}
+    for group in groups:
+        for observation in group:
+            if observation.status is ObservationStatus.KNOWN:
+                merged[observation.field] = observation
+    return list(merged.values())
 
 
 class WorkflowState(TypedDict, total=False):
     session_id: UUID
     message: str
     preferred_language: LanguageCode | None
+    prior_observations: list[Observation]
+    prior_category: EmergencyCategory | None
+    prior_language: LanguageCode | None
+    awaiting_clarification: bool
+    turn_index: int
     classification: NLPClassification | None
     classification_source: ClassificationSource
     fallback_reason: FallbackReason | None
@@ -41,6 +62,7 @@ class WorkflowResult:
     source_type: ResponseSource
     assistant_message: str
     states_visited: list[SessionState]
+    observations: list[Observation] = field(default_factory=list)
     fallback_reason: FallbackReason | None = None
     heuristic_hint: str | None = None
     injection_suspected: bool = False

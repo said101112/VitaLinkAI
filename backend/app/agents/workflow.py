@@ -14,7 +14,11 @@ import asyncio
 import logging
 from typing import Any
 
-from app.agents.state import WorkflowResult, WorkflowState
+from app.agents.state import (
+    WorkflowResult,
+    WorkflowState,
+    merge_explicit_observations,
+)
 from app.config import Settings
 from app.core import messages
 from app.models.enums import (
@@ -28,7 +32,7 @@ from app.models.enums import (
 )
 from app.models.schemas import NLPClassification
 from app.services.embedding_service import EmbeddingService
-from app.services.nlp_service import NLPService
+from app.services.nlp_service import ConversationContext, NLPService
 from app.services.qdrant_service import QdrantService
 from app.services.session_service import SessionRecord, SessionService
 
@@ -90,10 +94,27 @@ class EmergencyWorkflow:
         message: str,
         preferred_language: LanguageCode | None = None,
     ) -> WorkflowResult:
+        prior_category = getattr(session, "last_known_category", None)
+        if prior_category is None:
+            last_category = getattr(session, "last_category", None)
+            if last_category is not EmergencyCategory.UNKNOWN:
+                prior_category = last_category
+        prior_language = (
+            session.language
+            if session.language is not LanguageCode.UNKNOWN
+            else None
+        )
         initial: WorkflowState = {
             "session_id": session.session_id,
             "message": message,
             "preferred_language": preferred_language,
+            "prior_observations": list(session.known_observations),
+            "prior_category": prior_category,
+            "prior_language": prior_language,
+            "awaiting_clarification": bool(
+                getattr(session, "awaiting_clarification", False)
+            ),
+            "turn_index": session.message_count + 1,
             "states_visited": [],
         }
         try:
@@ -108,9 +129,10 @@ class EmergencyWorkflow:
 
         self._sessions.complete_turn(
             session.session_id,
-            observations=result.classification.observations,
+            observations=result.observations,
             category=result.classification.category,
             language=result.classification.language,
+            awaiting_clarification=result.source_type is ResponseSource.CLARIFICATION,
         )
         return result
 
@@ -124,9 +146,16 @@ class EmergencyWorkflow:
     async def _interpret_node(self, state: WorkflowState) -> WorkflowState:
         visited = list(state.get("states_visited", []))
         visited.append(SessionState.S1_INTERPRETATION)
+        context = ConversationContext(
+            prior_observations=tuple(state.get("prior_observations", [])),
+            prior_category=state.get("prior_category"),
+            prior_language=state.get("prior_language"),
+            awaiting_clarification=bool(state.get("awaiting_clarification", False)),
+            turn_index=int(state.get("turn_index", 1)),
+        )
         try:
             outcome = await self._nlp.classify(
-                state["message"], state.get("preferred_language")
+                state["message"], state.get("preferred_language"), context
             )
             return {
                 **state,
@@ -301,6 +330,10 @@ class EmergencyWorkflow:
             assistant_message=state.get("assistant_message")
             or messages.fixed_message(messages.INTERNAL_ERROR_MESSAGE, classification.language),
             states_visited=states_visited,
+            observations=merge_explicit_observations(
+                state.get("prior_observations", []),
+                classification.observations,
+            ),
             fallback_reason=state.get("fallback_reason"),
             heuristic_hint=state.get("heuristic_hint"),
             injection_suspected=bool(state.get("injection_suspected", False)),

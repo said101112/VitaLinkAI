@@ -54,7 +54,9 @@ Nginx (point d'entrée unique)
   rapide, hors ligne) ou `sentence-transformers` avec `BAAI/bge-m3`
   (optionnel, image plus lourde).
 - **Sessions** : stockage en mémoire, TTL configurable (410 après
-  expiration), limite de messages par session.
+  expiration), limite de messages par session. Le contexte multi-tour
+  (observations explicites `KNOWN`, dernière catégorie connue, langue,
+  clarification en attente) est transmis au tour suivant.
 - **Frontend** : React 18 + TypeScript + Vite, bandeau d'urgence permanent,
   rendu structuré de la réponse, messages d'erreur non techniques.
 
@@ -189,9 +191,27 @@ PYTHONPATH=backend python -m pytest backend/tests -q
 $env:PYTHONPATH="backend"; python -m pytest backend/tests -q
 ```
 
-Résultat de référence Sprint 1 : **95 passed, 3 skipped** (les 3 tests
+Résultat de référence Sprint 2 : **103 passed, 3 skipped** (les 3 tests
 `integration` sont ignorés par défaut). Les tests utilisent un faux serveur
 Ollama et un Qdrant en mémoire ; aucun service externe n'est requis.
+
+#### Tests multi-tours (contexte de session)
+
+`backend/tests/test_multiturn.py` documente des exemples fictifs de continuité
+du dialogue :
+
+- clarification (« Quelqu'un ne va pas bien. ») puis réponse courte (« bras »)
+  qui aboutit à la récupération du document de démonstration ;
+- réponse courte neutre en langue qui hérite de la langue de la conversation ;
+- observation `UNKNOWN` qui n'écrase jamais un fait `KNOWN` explicitement
+  fourni, et aucune observation inventée lors d'une clarification répétée ou
+  d'un repli déterministe ;
+- même comportement avec le graphe LangGraph et avec le repli séquentiel.
+
+L'état `WorkflowState` transporte `prior_observations`, `prior_category`,
+`prior_language`, `awaiting_clarification` et `turn_index`. Seules les
+observations explicitement fournies avec le statut `KNOWN` sont conservées
+dans la session ; les statuts `UNKNOWN` ne sont jamais transformés en faits.
 
 ### Tests live (pile démarrée)
 
@@ -295,7 +315,10 @@ Toutes les variables sont documentées dans `.env.example`. Les principales :
 
 ### Workflow de réponse
 
-1. **Interprétation** : Ollama classe la situation en JSON strict.
+1. **Interprétation** : Ollama classe la situation en JSON strict. Pour une
+   réponse courte, le contexte de session (faits `KNOWN` déjà explicites,
+   catégorie connue, clarification en attente) est fourni comme donnée JSON
+   non fiable pour aider l'interprétation, sans jamais inventer de fait.
 2. **Validation** : contrôles déterministes (langue, confiance, injection,
    catégorie, incertitude).
 3. **Sélection** : recherche Qdrant filtrée sur le scénario et la langue.

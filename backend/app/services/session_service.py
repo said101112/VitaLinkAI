@@ -18,6 +18,7 @@ from app.models.enums import (
     EmergencyCategory,
     LanguageCode,
     ObservationField,
+    ObservationStatus,
     SessionState,
 )
 from app.models.schemas import Observation
@@ -39,8 +40,18 @@ class SessionRecord:
     expires_at: datetime
     message_count: int = 0
     last_category: EmergencyCategory | None = None
+    last_known_category: EmergencyCategory | None = None
     last_language: LanguageCode | None = None
+    awaiting_clarification: bool = False
     observations: dict[ObservationField, Observation] = field(default_factory=dict)
+
+    @property
+    def known_observations(self) -> list[Observation]:
+        return [
+            observation
+            for observation in self.observations.values()
+            if observation.status is ObservationStatus.KNOWN
+        ]
 
 
 class SessionService:
@@ -105,6 +116,7 @@ class SessionService:
         observations: list[Observation],
         category: EmergencyCategory | None,
         language: LanguageCode | None,
+        awaiting_clarification: bool = False,
     ) -> SessionRecord:
         with self._lock:
             record = self._sessions.get(session_id)
@@ -113,12 +125,17 @@ class SessionService:
             record.message_count += 1
             record.current_state = SessionState.S5_END
             record.updated_at = self._now()
+            record.awaiting_clarification = awaiting_clarification
             if category is not None:
                 record.last_category = category
+                if category is not EmergencyCategory.UNKNOWN:
+                    record.last_known_category = category
             if language is not None and language is not LanguageCode.UNKNOWN:
                 record.language = language
                 record.last_language = language
             for observation in observations:
+                if observation.status is not ObservationStatus.KNOWN:
+                    continue
                 record.observations[observation.field] = observation
             return record
 

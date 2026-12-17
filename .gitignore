@@ -31,4 +31,4 @@ Thumbs.db
 
 # Local model caches
 .cache/
-models/
+/models/
