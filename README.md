@@ -19,6 +19,7 @@ synthétiques de démonstration approuvés.
 - [Développement local](#développement-local)
 - [Tests](#tests)
 - [API](#api)
+- [Canal vocal (Sprint 2)](#canal-vocal-sprint-2)
 - [Corpus de démonstration](#corpus-de-démonstration)
 - [Configuration](#configuration)
 - [Principes de sécurité](#principes-de-sécurité)
@@ -230,6 +231,9 @@ sans préfixe en direct).
 | `POST` | `/api/sessions/{id}/messages` | Envoyer un message |
 | `POST` | `/api/retrieval/search` | Recherche filtrée dans le corpus |
 | `GET` | `/api/retrieval/documents` | Lister les documents approuvés |
+| `GET` | `/api/voice/status` | Disponibilité des moteurs vocaux locaux |
+| `POST` | `/api/voice/transcribe` | Audio → proposition de transcription (Whisper local) |
+| `POST` | `/api/voice/synthesize` | Réponse fixe → audio WAV (TTS local, liste blanche) |
 | `GET` | `/api/docs` | Documentation OpenAPI interactive |
 
 Exemple de message :
@@ -247,6 +251,30 @@ curl -X POST http://localhost:8080/api/sessions/<SESSION_ID>/messages \
 La réponse contient la classification, la source
 (`RETRIEVED_DEMO`, `CLARIFICATION`, `FALLBACK`), le document approuvé
 éventuel, le motif de repli, le disclaimer et l'état de la session.
+
+## Canal vocal (Sprint 2)
+
+Prototype de canal vocal **100 % local** (S2-03) :
+
+```text
+micro → /voice/transcribe (Whisper local) → transcription PROPOSÉE
+      → l'utilisateur confirme ou corrige → /sessions/{id}/messages (flux texte inchangé)
+      → réponse fixe → bouton « Écouter » → /voice/synthesize (TTS local) → audio
+```
+
+- La transcription n'est **jamais envoyée automatiquement** : elle doit être
+  confirmée ou corrigée, puis elle suit exactement le même pipeline (NLP,
+  règles de sécurité) qu'un message écrit.
+- La synthèse vocale n'accepte **que** les messages fixes et le contenu exact
+  des documents `APPROVED_DEMO` : tout autre texte est refusé (`403`).
+- Aucun audio ni transcription n'est stocké ou journalisé.
+- Refus du micro, navigateur incompatible ou moteur indisponible : repli
+  automatique sur le champ texte.
+
+Moteurs : `faster-whisper` (modèle `base` par défaut, CPU int8) et
+`espeak-ng` (défaut Docker) ou Piper (`make download-voices`, puis
+`VOICE_TTS_PROVIDER=piper`). Mesures de latence, choix du modèle et limites :
+[docs/voice.md](docs/voice.md).
 
 ## Corpus de démonstration
 

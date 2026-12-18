@@ -13,6 +13,8 @@ from app.services.nlp_service import NLPService
 from app.services.ollama_service import OllamaService
 from app.services.qdrant_service import QdrantService
 from app.services.session_service import SessionService
+from app.services.stt_service import SpeechToTextService
+from app.services.tts_service import TextToSpeechService
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +29,8 @@ class ServiceContainer:
         qdrant: QdrantService | None = None,
         sessions: SessionService | None = None,
         corpus: CorpusService | None = None,
+        stt: SpeechToTextService | None = None,
+        tts: TextToSpeechService | None = None,
     ) -> None:
         self.settings = settings
         self.ollama = ollama or OllamaService(settings)
@@ -45,7 +49,15 @@ class ServiceContainer:
             embeddings=self.embeddings,
             qdrant=self.qdrant,
         )
+        self.stt = stt or SpeechToTextService(settings)
+        self.tts = tts or TextToSpeechService(
+            settings, document_loader=self._approved_document_contents
+        )
         self._initialized = False
+
+    def _approved_document_contents(self) -> list[str]:
+        """Texts the TTS engine may read: APPROVED_DEMO corpus content only."""
+        return [document.content for document in self.corpus.load_documents().documents]
 
     async def initialize(self) -> None:
         """Best-effort collection bootstrap.

@@ -1,0 +1,12 @@
+{
+  "description": "Fictitious utterances for the S2-03 voice benchmark. Invented situations, no real person or patient data. Used to generate synthetic test audio and as reference transcripts.",
+  "samples": [
+    {"id": "fr-01", "language": "FR", "expected_category": "EXTERNAL_BLEEDING", "text": "Une personne saigne beaucoup au bras après une chute dans la cuisine."},
+    {"id": "fr-02", "language": "FR", "expected_category": "BURN", "text": "Mon collègue s'est brûlé la main avec de l'eau bouillante."},
+    {"id": "fr-03", "language": "FR", "expected_category": "CHOKING", "text": "Un enfant s'étouffe avec un bonbon et ne peut plus parler."},
+    {"id": "ar-01", "language": "AR", "expected_category": "EXTERNAL_BLEEDING", "text": "شخص ينزف بشدة من ذراعه بعد السقوط."},
+    {"id": "ar-02", "language": "AR", "expected_category": "CHOKING", "text": "طفل يختنق ولا يستطيع التنفس."},
+    {"id": "darija-01", "language": "DARIJA", "expected_category": "EXTERNAL_BLEEDING", "text": "واحد الراجل كيسيل ليه الدم بزاف من يدو."},
+    {"id": "darija-02", "language": "DARIJA", "expected_category": "BURN", "text": "خويا تحرق ف يدو بالما سخون."}
+  ]
+}

@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import health, messages, retrieval, sessions
+from app.api.routes import health, messages, retrieval, sessions, voice
 from app.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
@@ -78,6 +78,13 @@ def create_app(
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["*"],
+        expose_headers=[
+            "X-Request-ID",
+            "X-TTS-Provider",
+            "X-TTS-Voice",
+            "X-TTS-Latency-Ms",
+            "X-TTS-Audio-Seconds",
+        ],
     )
 
     register_exception_handlers(app)
@@ -119,6 +126,7 @@ def create_app(
     app.include_router(sessions.router)
     app.include_router(messages.router)
     app.include_router(retrieval.router)
+    app.include_router(voice.router)
 
     @app.get("/", include_in_schema=False)
     async def root() -> dict:

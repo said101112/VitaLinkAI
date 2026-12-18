@@ -5,6 +5,8 @@ import { MessageInput } from "./components/MessageInput";
 import { StatusIndicator } from "./components/StatusIndicator";
 import { useChat } from "./hooks/useChat";
 import { useHealth } from "./hooks/useHealth";
+import { useVoiceStatus } from "./hooks/useVoiceStatus";
+import { VoiceInput } from "./components/VoiceInput";
 import { SERVICE_STATUS_LABELS } from "./utils/labels";
 
 const SERVICE_NAMES: Record<string, string> = {
@@ -23,6 +25,7 @@ function formatSessionLabel(sessionId: string | undefined): string {
 export default function App() {
   const chat = useChat();
   const healthState = useHealth();
+  const voice = useVoiceStatus();
   const busy = chat.isLoading || chat.isInitializing;
 
   const services = healthState.health?.services ?? {
@@ -101,6 +104,18 @@ export default function App() {
             isInitializing={chat.isInitializing}
             error={chat.error}
             onDismissError={chat.dismissError}
+            ttsAvailable={voice.ttsAvailable}
+          />
+
+          <VoiceInput
+            language={chat.preferredLanguage}
+            available={voice.sttAvailable}
+            disabled={busy}
+            maxSeconds={voice.status?.max_audio_seconds ?? 60}
+            onConfirm={(text) => void chat.sendMessage(text)}
+            onFallbackToText={() =>
+              document.getElementById("message-field")?.focus()
+            }
           />
 
           <MessageInput

@@ -8,6 +8,7 @@ interface ChatWindowProps {
   isInitializing: boolean;
   error: string | null;
   onDismissError: () => void;
+  ttsAvailable?: boolean;
 }
 
 export function ChatWindow({
@@ -16,6 +17,7 @@ export function ChatWindow({
   isInitializing,
   error,
   onDismissError,
+  ttsAvailable = false,
 }: ChatWindowProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -32,7 +34,11 @@ export function ChatWindow({
     >
       <div className="chat-window__messages">
         {messages.map((message) => (
-          <MessageBubble key={message.id} message={message} />
+          <MessageBubble
+            key={message.id}
+            message={message}
+            ttsAvailable={ttsAvailable}
+          />
         ))}
 
         {isLoading && (

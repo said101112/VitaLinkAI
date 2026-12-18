@@ -64,6 +64,44 @@ class Settings(BaseSettings):
     embedding_device: str = "cpu"
     embedding_batch_size: int = Field(default=16, ge=1, le=256)
 
+    # --- Voice channel (S2-03) -------------------------------------------
+    # Speech-to-text: local Whisper through faster-whisper (CTranslate2).
+    # Audio is processed in memory only and never persisted or logged.
+    voice_stt_enabled: bool = True
+    whisper_model: str = "base"
+    whisper_device: str = "cpu"
+    whisper_compute_type: str = "int8"
+    whisper_beam_size: int = Field(default=1, ge=1, le=10)
+    whisper_cpu_threads: int = Field(default=0, ge=0, le=64)
+    whisper_download_root: str | None = None
+    voice_max_upload_bytes: int = Field(default=4_000_000, ge=1_000, le=50_000_000)
+    voice_max_audio_seconds: float = Field(default=60.0, gt=0, le=600)
+    # Below this average log-probability the transcript is flagged as
+    # low-confidence so the interface insists on a manual check.
+    voice_low_confidence_logprob: float = -0.8
+
+    # Text-to-speech: local engine only. "espeak" (espeak-ng binary),
+    # "piper" (piper-tts + downloaded .onnx voices) or "disabled".
+    voice_tts_provider: str = "espeak"
+    espeak_binary: str = "espeak-ng"
+    espeak_speed_wpm: int = Field(default=150, ge=80, le=400)
+    piper_voices_dir: str = str(PROJECT_DIR / "voices")
+    piper_voice_fr: str = "fr_FR-siwis-medium"
+    piper_voice_ar: str = "ar_JO-kareem-medium"
+    tts_max_chars: int = Field(default=4000, ge=1, le=20000)
+    tts_timeout_seconds: float = Field(default=30.0, gt=0)
+
+    @field_validator("voice_tts_provider")
+    @classmethod
+    def _validate_tts_provider(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        allowed = {"espeak", "piper", "disabled"}
+        if normalized not in allowed:
+            raise ValueError(
+                f"VOICE_TTS_PROVIDER must be one of {sorted(allowed)}, got {value!r}"
+            )
+        return normalized
+
     @field_validator("embedding_provider")
     @classmethod
     def _validate_provider(cls, value: str) -> str:
