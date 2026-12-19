@@ -121,3 +121,50 @@ export interface ChatMessage {
   kind: "welcome" | "user" | "assistant" | "notice";
   response?: MessageResponse;
 }
+
+export interface TranscriptSegment {
+  start: number;
+  end: number;
+  text: string;
+  avg_logprob: number;
+  no_speech_prob: number;
+}
+
+export interface TranscriptionResponse {
+  text: string;
+  detected_language: string | null;
+  language_probability: number | null;
+  suggested_language: LanguageCode;
+  audio_duration_seconds: number;
+  avg_logprob: number | null;
+  low_confidence: boolean;
+  requires_confirmation: boolean;
+  model: string;
+  model_load_ms: number;
+  transcription_ms: number;
+  real_time_factor: number | null;
+  segments: TranscriptSegment[];
+}
+
+export interface VoiceEngineStatus {
+  enabled: boolean;
+  available: boolean;
+  provider: string;
+  model?: string | null;
+  loaded?: boolean | null;
+  languages: string[];
+}
+
+export interface VoiceStatus {
+  stt: VoiceEngineStatus;
+  tts: VoiceEngineStatus;
+  max_audio_seconds: number;
+  max_upload_bytes: number;
+}
+
+export interface SynthesisResult {
+  audio: Blob;
+  latencyMs: number | null;
+  roundTripMs: number;
+  voice: string | null;
+}

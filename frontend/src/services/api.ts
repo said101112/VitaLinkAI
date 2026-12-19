@@ -5,6 +5,9 @@ import type {
   MessageResponse,
   SessionInfo,
   SessionSummary,
+  SynthesisResult,
+  TranscriptionResponse,
+  VoiceStatus,
 } from "../types";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
@@ -148,6 +151,91 @@ export async function getSessionSummary(
       `/sessions/${sessionId}/summary`,
     );
     return response.data;
+  } catch (error) {
+    throw normalizeError(error);
+  }
+}
+
+// ---------------------------------------------------------------- voice (S2-03)
+
+export function friendlyVoiceErrorMessage(error: unknown): string {
+  const normalized = normalizeError(error);
+  if (normalized.status === undefined) {
+    return "Le serveur local est injoignable : la voix est indisponible. Utilisez le champ texte.";
+  }
+  if (normalized.status === 413) {
+    return "L'enregistrement est trop long. Limitez-vous à une description courte ou utilisez le champ texte.";
+  }
+  if (normalized.status === 422) {
+    return "L'enregistrement n'a pas pu être lu. Réessayez ou utilisez le champ texte.";
+  }
+  if (normalized.status === 403) {
+    return "Seules les réponses fixes de démonstration peuvent être lues à voix haute.";
+  }
+  if (normalized.status === 503) {
+    return "Le moteur vocal local est indisponible. Le champ texte reste utilisable.";
+  }
+  return "Le traitement vocal a échoué. Le champ texte reste utilisable.";
+}
+
+export async function getVoiceStatus(): Promise<VoiceStatus> {
+  try {
+    const response = await apiClient.get<VoiceStatus>("/voice/status", {
+      timeout: 6000,
+    });
+    return response.data;
+  } catch (error) {
+    throw normalizeError(error);
+  }
+}
+
+export async function transcribeAudio(
+  audio: Blob,
+  language?: LanguageCode,
+): Promise<TranscriptionResponse> {
+  const form = new FormData();
+  const extension = audio.type.includes("ogg")
+    ? "ogg"
+    : audio.type.includes("mp4")
+      ? "m4a"
+      : audio.type.includes("wav")
+        ? "wav"
+        : "webm";
+  form.append("audio", audio, `recording.${extension}`);
+  if (language && language !== "UNKNOWN") {
+    form.append("language", language);
+  }
+  try {
+    const response = await apiClient.post<TranscriptionResponse>(
+      "/voice/transcribe",
+      form,
+      // First call may include the one-time Whisper model load.
+      { headers: { "Content-Type": "multipart/form-data" }, timeout: 180000 },
+    );
+    return response.data;
+  } catch (error) {
+    throw normalizeError(error);
+  }
+}
+
+export async function synthesizeSpeech(
+  text: string,
+  language?: LanguageCode,
+): Promise<SynthesisResult> {
+  const started = performance.now();
+  try {
+    const response = await apiClient.post<Blob>(
+      "/voice/synthesize",
+      language && language !== "UNKNOWN" ? { text, language } : { text },
+      { responseType: "blob", headers: { Accept: "audio/wav" } },
+    );
+    const latencyHeader = response.headers["x-tts-latency-ms"];
+    return {
+      audio: response.data,
+      latencyMs: latencyHeader ? Number(latencyHeader) : null,
+      roundTripMs: Math.round(performance.now() - started),
+      voice: (response.headers["x-tts-voice"] as string | undefined) ?? null,
+    };
   } catch (error) {
     throw normalizeError(error);
   }

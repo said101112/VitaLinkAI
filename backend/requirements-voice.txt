@@ -1,0 +1,10 @@
+# Optional local voice channel (S2-03). Installed when INSTALL_VOICE=true.
+# Whisper STT through CTranslate2: CPU int8 inference, decodes webm/ogg/wav
+# with the bundled PyAV (no system ffmpeg needed).
+faster-whisper>=1.2,<2
+# faster-whisper (<= 1.2.1) calls av.open(..., metadata_errors=...), removed in
+# PyAV 17: newer PyAV makes every transcription fail with AUDIO_INVALID.
+av>=12,<17
+# Optional neural TTS. espeak-ng (system package) is the default engine;
+# Piper voices must be downloaded separately (see docs/voice.md).
+piper-tts>=1.2,<2

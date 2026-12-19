@@ -27,6 +27,15 @@ x-backend-environment: &backend-environment
   EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-1024}
   EMBEDDING_DEVICE: ${EMBEDDING_DEVICE:-cpu}
   EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-16}
+  VOICE_STT_ENABLED: ${VOICE_STT_ENABLED:-true}
+  WHISPER_MODEL: ${WHISPER_MODEL:-base}
+  WHISPER_DEVICE: ${WHISPER_DEVICE:-cpu}
+  WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+  WHISPER_BEAM_SIZE: ${WHISPER_BEAM_SIZE:-1}
+  VOICE_MAX_UPLOAD_BYTES: ${VOICE_MAX_UPLOAD_BYTES:-4000000}
+  VOICE_MAX_AUDIO_SECONDS: ${VOICE_MAX_AUDIO_SECONDS:-60}
+  VOICE_TTS_PROVIDER: ${VOICE_TTS_PROVIDER:-espeak}
+  PIPER_VOICES_DIR: /app/voices
 
 services:
   qdrant:
@@ -71,6 +80,7 @@ services:
       dockerfile: backend/Dockerfile
       args:
         INSTALL_EMBEDDINGS: ${INSTALL_EMBEDDINGS:-false}
+        INSTALL_VOICE: ${INSTALL_VOICE:-true}
     restart: unless-stopped
     environment: *backend-environment
     depends_on:
@@ -79,7 +89,9 @@ services:
       ollama:
         condition: service_started
     volumes:
+      # Also caches the Whisper model (downloaded once on first transcription).
       - embedding_cache:/home/appuser/.cache/huggingface
+      - ./voices:/app/voices:ro
     networks:
       - backend_net
     healthcheck:

@@ -1,6 +1,6 @@
 INTEGRATION_API_BASE_URL ?= http://localhost:8080/api
 
-.PHONY: help config up up-native down ps logs build test test-backend test-frontend test-live check init-qdrant ingest shell provision-model provision-small-model
+.PHONY: help config up up-native down ps logs build test test-backend test-frontend test-live check init-qdrant ingest shell provision-model provision-small-model download-voices bench-voice bench-voice-e2e
 
 help:
 	@echo "Emergency Assistant - Sprint 1"
@@ -18,6 +18,9 @@ help:
 	@echo "  make ingest             Validate and ingest the demo corpus"
 	@echo "  make provision-model    Pull the configured Ollama model (separate step)"
 	@echo "  make provision-small-model Pull the smaller fallback model"
+	@echo "  make download-voices    Download the local Piper TTS voices (FR, AR) into ./voices"
+	@echo "  make bench-voice        Measure local STT/TTS latency on fictitious samples"
+	@echo "  make bench-voice-e2e    Voice -> text -> demo answer -> audio through the running stack"
 
 config:
 	docker compose config
@@ -68,3 +71,12 @@ provision-model:
 
 provision-small-model:
 	docker compose exec ollama ollama pull qwen2.5:3b
+
+download-voices:
+	python -m piper.download_voices --data-dir voices fr_FR-siwis-medium ar_JO-kareem-medium
+
+bench-voice:
+	python scripts/benchmark_voice.py --whisper-models tiny,base,small --tts-provider $${VOICE_TTS_PROVIDER:-espeak} --output docs/voice_benchmark.json
+
+bench-voice-e2e:
+	python scripts/benchmark_voice.py --e2e-only --api-url $(INTEGRATION_API_BASE_URL)

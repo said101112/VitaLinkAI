@@ -7,12 +7,22 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY backend/requirements.txt backend/requirements-embeddings.txt ./
+COPY backend/requirements.txt backend/requirements-embeddings.txt backend/requirements-voice.txt ./
 
 ARG INSTALL_EMBEDDINGS=false
+ARG INSTALL_VOICE=true
+# espeak-ng: light local TTS engine (French + Arabic voices).
+RUN if [ "$INSTALL_VOICE" = "true" ]; then \
+         apt-get update \
+         && apt-get install -y --no-install-recommends espeak-ng \
+         && rm -rf /var/lib/apt/lists/*; \
+       fi
 RUN pip install --no-cache-dir -r requirements.txt \
     && if [ "$INSTALL_EMBEDDINGS" = "true" ]; then \
          pip install --no-cache-dir -r requirements-embeddings.txt; \
+       fi \
+    && if [ "$INSTALL_VOICE" = "true" ]; then \
+         pip install --no-cache-dir -r requirements-voice.txt; \
        fi
 
 COPY backend/app ./app

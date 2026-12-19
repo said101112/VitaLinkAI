@@ -7,9 +7,12 @@ import {
   STATE_LABELS,
   confidenceLabel,
 } from "../utils/labels";
+import { SpeakButton } from "./SpeakButton";
 
 interface MessageBubbleProps {
   message: ChatMessage;
+  /** Local TTS engine available (GET /voice/status). */
+  ttsAvailable?: boolean;
 }
 
 function formatTime(timestamp: string): string {
@@ -132,7 +135,7 @@ function AssistantDetails({ response }: { response: MessageResponse }) {
   );
 }
 
-export function MessageBubble({ message }: MessageBubbleProps) {
+export function MessageBubble({ message, ttsAvailable = false }: MessageBubbleProps) {
   if (message.kind === "notice") {
     return (
       <div className="chat-notice" role="status">
@@ -189,6 +192,9 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             <p className="message__text" dir="auto">
               {message.text}
             </p>
+            {ttsAvailable && (
+              <SpeakButton text={message.text} language={response.language} />
+            )}
             {response.heuristic_hint && (
               <p className="message__hint">
                 <strong>Note :</strong> {response.heuristic_hint}

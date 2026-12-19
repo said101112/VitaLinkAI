@@ -82,6 +82,33 @@ class UnapprovedDocumentError(CorpusError):
     message = "Only APPROVED_DEMO documents may be indexed."
 
 
+class VoiceUnavailableError(AppError):
+    status_code = 503
+    code = "VOICE_UNAVAILABLE"
+    message = "The local voice engine is unavailable. Use the text input instead."
+
+
+class AudioTooLargeError(AppError):
+    status_code = 413
+    code = "AUDIO_TOO_LARGE"
+    message = "The audio recording is too large or too long."
+
+
+class AudioInvalidError(AppError):
+    status_code = 422
+    code = "AUDIO_INVALID"
+    message = "The audio recording could not be decoded."
+
+
+class SpeechNotAllowedError(AppError):
+    status_code = 403
+    code = "SPEECH_TEXT_NOT_ALLOWED"
+    message = (
+        "Only fixed assistant messages and approved demonstration documents "
+        "can be synthesized."
+    )
+
+
 def _error_payload(code: str, message: str, details: Any | None = None) -> dict:
     payload: dict[str, Any] = {"error": {"code": code, "message": message}}
     if details is not None:

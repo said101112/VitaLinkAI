@@ -1115,3 +1115,143 @@ input {
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------------------ voice */
+
+.voice-input,
+.voice-confirm {
+  flex-shrink: 0;
+  padding: 12px 18px 0;
+  background: var(--surface);
+  border-top: 1px solid #eee6e1;
+}
+
+.voice-input__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.voice-input__hint {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.voice-input__button--recording {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.voice-input__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  animation: voice-pulse 1s ease-in-out infinite;
+}
+
+@keyframes voice-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-input__dot { animation: none; }
+}
+
+.voice-input__status {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--danger);
+}
+
+.voice-input__fallback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: 0.88rem;
+}
+
+.voice-input__fallback p {
+  margin: 0;
+}
+
+.voice-confirm {
+  padding-bottom: 12px;
+  background: var(--surface-muted);
+}
+
+.voice-confirm__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.voice-confirm__header h3 {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+  color: var(--burgundy-800);
+}
+
+.voice-confirm__warning {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: 0.86rem;
+}
+
+.voice-confirm__metrics {
+  margin: 6px 0 10px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.voice-confirm__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.speak {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 4px 0 8px;
+}
+
+.speak__button {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.speak__info {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.speak__info--error {
+  color: var(--danger);
+}
+
+@media (max-width: 640px) {
+  .voice-input,
+  .voice-confirm {
+    padding: 10px 14px 0;
+  }
+
+  .voice-input__fallback {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
