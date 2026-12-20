@@ -1,0 +1,530 @@
+{
+  "purpose": "S2-02 synthetic retrieval evaluation; not clinical validation",
+  "k": 3,
+  "query_count": 36,
+  "runs": [
+    {
+      "provider": "hash",
+      "model": "deterministic-hash-embedding-v1",
+      "dimension": 1024,
+      "device": "cpu",
+      "collection": "vitallink_s2_02_hash_2f61690e8a",
+      "qdrant_mode": "in-memory",
+      "approved_corpus_count": 54,
+      "synthetic_filter_decoys": 5,
+      "prepare_ms": 0.22,
+      "index_ms": 36.65,
+      "overall": {
+        "queries": 36,
+        "top1_accuracy": 0.5833,
+        "recall_at_3": 1.0,
+        "mrr_at_3": 0.7824,
+        "median_latency_ms": 1.32,
+        "filter_violations": 0
+      },
+      "by_language": {
+        "FR": {
+          "queries": 12,
+          "top1_accuracy": 0.5833,
+          "recall_at_3": 1.0,
+          "mrr_at_3": 0.7639,
+          "median_latency_ms": 1.42,
+          "filter_violations": 0
+        },
+        "AR": {
+          "queries": 12,
+          "top1_accuracy": 0.5833,
+          "recall_at_3": 1.0,
+          "mrr_at_3": 0.7917,
+          "median_latency_ms": 1.32,
+          "filter_violations": 0
+        },
+        "DARIJA": {
+          "queries": 12,
+          "top1_accuracy": 0.5833,
+          "recall_at_3": 1.0,
+          "mrr_at_3": 0.7917,
+          "median_latency_ms": 1.25,
+          "filter_violations": 0
+        }
+      },
+      "guardrails": {
+        "anchor_approved_hits": 3,
+        "anchor_decoy_ids_returned": [],
+        "draft_only_version_empty": true,
+        "missing_version_empty": true
+      },
+      "queries": [
+        {
+          "expected_id": "DEMO-1001",
+          "language": "FR",
+          "scenario": "CARDIAC_ARREST",
+          "retrieved_ids": [
+            "DEMO-1002",
+            "DEMO-1001",
+            "DEMO-001"
+          ],
+          "rank": 2,
+          "latency_ms": 2.371,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1002",
+          "language": "FR",
+          "scenario": "CARDIAC_ARREST",
+          "retrieved_ids": [
+            "DEMO-1001",
+            "DEMO-1002",
+            "DEMO-001"
+          ],
+          "rank": 2,
+          "latency_ms": 2.432,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1003",
+          "language": "AR",
+          "scenario": "CARDIAC_ARREST",
+          "retrieved_ids": [
+            "DEMO-1004",
+            "DEMO-1003",
+            "DEMO-002"
+          ],
+          "rank": 2,
+          "latency_ms": 1.485,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1004",
+          "language": "AR",
+          "scenario": "CARDIAC_ARREST",
+          "retrieved_ids": [
+            "DEMO-1004",
+            "DEMO-1003",
+            "DEMO-002"
+          ],
+          "rank": 1,
+          "latency_ms": 1.29,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1005",
+          "language": "DARIJA",
+          "scenario": "CARDIAC_ARREST",
+          "retrieved_ids": [
+            "DEMO-1006",
+            "DEMO-1005",
+            "DEMO-003"
+          ],
+          "rank": 2,
+          "latency_ms": 1.357,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1006",
+          "language": "DARIJA",
+          "scenario": "CARDIAC_ARREST",
+          "retrieved_ids": [
+            "DEMO-1006",
+            "DEMO-1005",
+            "DEMO-003"
+          ],
+          "rank": 1,
+          "latency_ms": 1.234,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1007",
+          "language": "FR",
+          "scenario": "CHOKING",
+          "retrieved_ids": [
+            "DEMO-1007",
+            "DEMO-1008",
+            "DEMO-004"
+          ],
+          "rank": 1,
+          "latency_ms": 1.431,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1008",
+          "language": "FR",
+          "scenario": "CHOKING",
+          "retrieved_ids": [
+            "DEMO-1008",
+            "DEMO-1007",
+            "DEMO-004"
+          ],
+          "rank": 1,
+          "latency_ms": 1.347,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1009",
+          "language": "AR",
+          "scenario": "CHOKING",
+          "retrieved_ids": [
+            "DEMO-1009",
+            "DEMO-005",
+            "DEMO-1010"
+          ],
+          "rank": 1,
+          "latency_ms": 1.313,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1010",
+          "language": "AR",
+          "scenario": "CHOKING",
+          "retrieved_ids": [
+            "DEMO-1010",
+            "DEMO-1009",
+            "DEMO-005"
+          ],
+          "rank": 1,
+          "latency_ms": 1.374,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1011",
+          "language": "DARIJA",
+          "scenario": "CHOKING",
+          "retrieved_ids": [
+            "DEMO-1012",
+            "DEMO-1011",
+            "DEMO-006"
+          ],
+          "rank": 2,
+          "latency_ms": 1.548,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1012",
+          "language": "DARIJA",
+          "scenario": "CHOKING",
+          "retrieved_ids": [
+            "DEMO-006",
+            "DEMO-1012",
+            "DEMO-1011"
+          ],
+          "rank": 2,
+          "latency_ms": 1.444,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1013",
+          "language": "FR",
+          "scenario": "EXTERNAL_BLEEDING",
+          "retrieved_ids": [
+            "DEMO-1013",
+            "DEMO-1014",
+            "DEMO-007"
+          ],
+          "rank": 1,
+          "latency_ms": 1.531,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1014",
+          "language": "FR",
+          "scenario": "EXTERNAL_BLEEDING",
+          "retrieved_ids": [
+            "DEMO-1013",
+            "DEMO-007",
+            "DEMO-1014"
+          ],
+          "rank": 3,
+          "latency_ms": 1.95,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1015",
+          "language": "AR",
+          "scenario": "EXTERNAL_BLEEDING",
+          "retrieved_ids": [
+            "DEMO-1016",
+            "DEMO-1015",
+            "DEMO-008"
+          ],
+          "rank": 2,
+          "latency_ms": 1.336,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1016",
+          "language": "AR",
+          "scenario": "EXTERNAL_BLEEDING",
+          "retrieved_ids": [
+            "DEMO-1015",
+            "DEMO-1016",
+            "DEMO-008"
+          ],
+          "rank": 2,
+          "latency_ms": 1.457,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1017",
+          "language": "DARIJA",
+          "scenario": "EXTERNAL_BLEEDING",
+          "retrieved_ids": [
+            "DEMO-1017",
+            "DEMO-1018",
+            "DEMO-009"
+          ],
+          "rank": 1,
+          "latency_ms": 1.198,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1018",
+          "language": "DARIJA",
+          "scenario": "EXTERNAL_BLEEDING",
+          "retrieved_ids": [
+            "DEMO-1018",
+            "DEMO-1017",
+            "DEMO-009"
+          ],
+          "rank": 1,
+          "latency_ms": 1.472,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1019",
+          "language": "FR",
+          "scenario": "BURN",
+          "retrieved_ids": [
+            "DEMO-010",
+            "DEMO-1020",
+            "DEMO-1019"
+          ],
+          "rank": 3,
+          "latency_ms": 1.17,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1020",
+          "language": "FR",
+          "scenario": "BURN",
+          "retrieved_ids": [
+            "DEMO-1020",
+            "DEMO-010",
+            "DEMO-1019"
+          ],
+          "rank": 1,
+          "latency_ms": 4.386,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1021",
+          "language": "AR",
+          "scenario": "BURN",
+          "retrieved_ids": [
+            "DEMO-1022",
+            "DEMO-1021",
+            "DEMO-011"
+          ],
+          "rank": 2,
+          "latency_ms": 1.278,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1022",
+          "language": "AR",
+          "scenario": "BURN",
+          "retrieved_ids": [
+            "DEMO-1022",
+            "DEMO-1021",
+            "DEMO-011"
+          ],
+          "rank": 1,
+          "latency_ms": 1.397,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1023",
+          "language": "DARIJA",
+          "scenario": "BURN",
+          "retrieved_ids": [
+            "DEMO-1023",
+            "DEMO-1024",
+            "DEMO-012"
+          ],
+          "rank": 1,
+          "latency_ms": 1.21,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1024",
+          "language": "DARIJA",
+          "scenario": "BURN",
+          "retrieved_ids": [
+            "DEMO-1023",
+            "DEMO-1024",
+            "DEMO-012"
+          ],
+          "rank": 2,
+          "latency_ms": 1.289,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1025",
+          "language": "FR",
+          "scenario": "UNCONSCIOUSNESS",
+          "retrieved_ids": [
+            "DEMO-1025",
+            "DEMO-013",
+            "DEMO-1026"
+          ],
+          "rank": 1,
+          "latency_ms": 1.417,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1026",
+          "language": "FR",
+          "scenario": "UNCONSCIOUSNESS",
+          "retrieved_ids": [
+            "DEMO-1025",
+            "DEMO-1026",
+            "DEMO-013"
+          ],
+          "rank": 2,
+          "latency_ms": 1.272,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1027",
+          "language": "AR",
+          "scenario": "UNCONSCIOUSNESS",
+          "retrieved_ids": [
+            "DEMO-1027",
+            "DEMO-1028",
+            "DEMO-014"
+          ],
+          "rank": 1,
+          "latency_ms": 1.297,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1028",
+          "language": "AR",
+          "scenario": "UNCONSCIOUSNESS",
+          "retrieved_ids": [
+            "DEMO-1028",
+            "DEMO-1027",
+            "DEMO-014"
+          ],
+          "rank": 1,
+          "latency_ms": 1.16,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1029",
+          "language": "DARIJA",
+          "scenario": "UNCONSCIOUSNESS",
+          "retrieved_ids": [
+            "DEMO-1029",
+            "DEMO-1030",
+            "DEMO-015"
+          ],
+          "rank": 1,
+          "latency_ms": 1.259,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1030",
+          "language": "DARIJA",
+          "scenario": "UNCONSCIOUSNESS",
+          "retrieved_ids": [
+            "DEMO-1030",
+            "DEMO-1029",
+            "DEMO-015"
+          ],
+          "rank": 1,
+          "latency_ms": 1.177,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1031",
+          "language": "FR",
+          "scenario": "STROKE",
+          "retrieved_ids": [
+            "DEMO-1031",
+            "DEMO-016",
+            "DEMO-1032"
+          ],
+          "rank": 1,
+          "latency_ms": 1.26,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1032",
+          "language": "FR",
+          "scenario": "STROKE",
+          "retrieved_ids": [
+            "DEMO-1032",
+            "DEMO-1031",
+            "DEMO-016"
+          ],
+          "rank": 1,
+          "latency_ms": 1.175,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1033",
+          "language": "AR",
+          "scenario": "STROKE",
+          "retrieved_ids": [
+            "DEMO-1034",
+            "DEMO-1033",
+            "DEMO-017"
+          ],
+          "rank": 2,
+          "latency_ms": 1.398,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1034",
+          "language": "AR",
+          "scenario": "STROKE",
+          "retrieved_ids": [
+            "DEMO-1034",
+            "DEMO-017",
+            "DEMO-1033"
+          ],
+          "rank": 1,
+          "latency_ms": 1.189,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1035",
+          "language": "DARIJA",
+          "scenario": "STROKE",
+          "retrieved_ids": [
+            "DEMO-1036",
+            "DEMO-1035",
+            "DEMO-018"
+          ],
+          "rank": 2,
+          "latency_ms": 1.248,
+          "filter_violations": 0
+        },
+        {
+          "expected_id": "DEMO-1036",
+          "language": "DARIJA",
+          "scenario": "STROKE",
+          "retrieved_ids": [
+            "DEMO-1036",
+            "DEMO-1035",
+            "DEMO-018"
+          ],
+          "rank": 1,
+          "latency_ms": 1.184,
+          "filter_violations": 0
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

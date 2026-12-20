@@ -31,7 +31,7 @@ Thumbs.db
 
 # Local model caches
 .cache/
-models/
+/models/
 
 # Local Piper TTS voices (downloaded, large)
 voices/*.onnx

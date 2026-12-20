@@ -1,0 +1,14 @@
+# S2-02: opt-in local semantic retrieval profile; leaves the default stack intact.
+# docker compose -f docker-compose.yml -f docker-compose.gpu.yml -f docker-compose.rag.yml up -d --build
+services:
+  backend:
+    build:
+      args:
+        INSTALL_EMBEDDINGS: "true"
+    environment:
+      OLLAMA_MODEL: "${RAG_OLLAMA_MODEL:-qwen2.5:3b}"
+      EMBEDDING_PROVIDER: sentence-transformers
+      EMBEDDING_MODEL: BAAI/bge-m3
+      # Keep GPU memory for Qwen; CPU embedding is the reproducible default.
+      EMBEDDING_DEVICE: "${RAG_EMBEDDING_DEVICE:-cpu}"
+      QDRANT_COLLECTION: "${RAG_QDRANT_COLLECTION:-emergency_demo_corpus_s2_bge_m3}"
