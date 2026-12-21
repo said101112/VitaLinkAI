@@ -1115,3 +1115,46 @@ input {
     scroll-behavior: auto !important;
   }
 }
+
+.handover {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.86rem;
+}
+
+.handover h2,
+.handover p {
+  margin: 0;
+}
+
+.handover h3,
+.handover label {
+  margin: 0 0 4px;
+  font-size: 0.87rem;
+  font-weight: 650;
+}
+
+.handover p {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.handover [role="alert"] {
+  color: var(--danger);
+}
+
+.handover input,
+.handover textarea {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cbbdb8;
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  color: var(--text);
+  resize: vertical;
+}

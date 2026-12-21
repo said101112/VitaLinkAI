@@ -1,3 +1,4 @@
+import { Handover } from "./components/Handover";
 import { ChatWindow } from "./components/ChatWindow";
 import { EmergencyBanner } from "./components/EmergencyBanner";
 import { LanguageSelector } from "./components/LanguageSelector";
@@ -43,7 +44,7 @@ export default function App() {
             AP
           </div>
           <div className="brand__text">
-            <p className="brand__eyebrow">Prototype académique · Sprint 1</p>
+            <p className="brand__eyebrow">Prototype académique · Sprint 2</p>
             <h1>Assistant Pré-Hospitalier</h1>
             <p className="brand__subtitle">
               Chatbot agentique de premiers secours et d'assistance
@@ -110,7 +111,12 @@ export default function App() {
           />
         </section>
 
-        <aside className="info-panel" aria-label="Informations sur le prototype">
+        <aside className="info-panel" aria-label="Bilan et informations sur le prototype">
+          <Handover
+            key={chat.session?.session_id}
+            sessionId={chat.session?.session_id ?? ""}
+            busy={busy}
+          />
           <section className="info-card">
             <h2>Périmètre du prototype</h2>
             <ul>
@@ -169,7 +175,7 @@ export default function App() {
           Prototype académique — non validé médicalement. Le contenu affiché
           provient exclusivement d'un corpus de démonstration synthétique.
         </p>
-        <p>Sprint 1 · FastAPI · React · Qdrant · Ollama</p>
+        <p>Sprint 2 · FastAPI · React · Qdrant · Ollama</p>
       </footer>
     </div>
   );
