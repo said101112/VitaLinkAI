@@ -1,15 +1,17 @@
-# VitaLinkAI — Assistant Pré-Hospitalier (Sprint 1)
+# VitaLinkAI — Assistant pré-hospitalier · démonstration finale
 
 Prototype académique de chatbot agentique de premiers secours et
 d'assistance pré-hospitalière. L'interface accepte des messages en
 **français**, **arabe** et **darija**, puis affiche uniquement des documents
-synthétiques de démonstration approuvés.
+pédagogiques sourcés, autorisés uniquement pour la démonstration.
 
 > **Avertissement** : ce projet est un prototype de recherche. Il ne pose
-> aucun diagnostic, ne délivre aucune instruction médicale, ne contacte pas
+> aucun diagnostic, ne prescrit aucun traitement, ne contacte pas
 > les secours et ne remplace jamais une évaluation par un professionnel de
-> santé. Les numéros d'urgence affichés dans l'interface sont des espaces
-> réservés à configurer et à vérifier avant toute diffusion.
+> santé. Les fiches sont des paraphrases pédagogiques de sources publiques,
+> non validées cliniquement. Ne pas utiliser pour une urgence réelle.
+
+**Pour la démonstration finale, suivre en priorité le [guide de lancement](docs/final-demo.md).**
 
 ## Sommaire
 
@@ -55,7 +57,9 @@ Nginx (point d'entrée unique)
   rapide, hors ligne) ou `sentence-transformers` avec `BAAI/bge-m3`
   (optionnel, image plus lourde).
 - **Sessions** : stockage en mémoire, TTL configurable (410 après
-  expiration), limite de messages par session.
+  expiration), limite de messages par session. Le contexte multi-tour
+  (observations explicites `KNOWN`, dernière catégorie connue, langue,
+  clarification en attente) est transmis au tour suivant.
 - **Frontend** : React 18 + TypeScript + Vite, bandeau d'urgence permanent,
   rendu structuré de la réponse, messages d'erreur non techniques.
 
@@ -190,9 +194,27 @@ PYTHONPATH=backend python -m pytest backend/tests -q
 $env:PYTHONPATH="backend"; python -m pytest backend/tests -q
 ```
 
-Résultat de référence Sprint 1 : **95 passed, 3 skipped** (les 3 tests
+Résultat de référence Sprint 2 : **103 passed, 3 skipped** (les 3 tests
 `integration` sont ignorés par défaut). Les tests utilisent un faux serveur
 Ollama et un Qdrant en mémoire ; aucun service externe n'est requis.
+
+#### Tests multi-tours (contexte de session)
+
+`backend/tests/test_multiturn.py` documente des exemples fictifs de continuité
+du dialogue :
+
+- clarification (« Quelqu'un ne va pas bien. ») puis réponse courte (« bras »)
+  qui aboutit à la récupération du document de démonstration ;
+- réponse courte neutre en langue qui hérite de la langue de la conversation ;
+- observation `UNKNOWN` qui n'écrase jamais un fait `KNOWN` explicitement
+  fourni, et aucune observation inventée lors d'une clarification répétée ou
+  d'un repli déterministe ;
+- même comportement avec le graphe LangGraph et avec le repli séquentiel.
+
+L'état `WorkflowState` transporte `prior_observations`, `prior_category`,
+`prior_language`, `awaiting_clarification` et `turn_index`. Seules les
+observations explicitement fournies avec le statut `KNOWN` sont conservées
+dans la session ; les statuts `UNKNOWN` ne sont jamais transformés en faits.
 
 ### Tests live (pile démarrée)
 
@@ -278,12 +300,9 @@ Moteurs : `faster-whisper` (modèle `base` par défaut, CPU int8) et
 
 ## Corpus de démonstration
 
-`backend/app/data/demo_corpus/demo_corpus.jsonl` contient **18 documents
-synthétiques** (`DEMO-001` à `DEMO-018`) : 6 scénarios × 3 langues (FR, AR,
-DARIJA). Tous sont marqués `APPROVED_DEMO` et ne contiennent aucune
-instruction médicale réelle.
+`backend/app/data/demo_corpus/demo_corpus.jsonl` contient **30 fiches pédagogiques sourcées** (`DEMO-001` à `DEMO-030`) : 10 scénarios × 3 langues (FR, AR, DARIJA), version 2.0. Le statut `APPROVED_DEMO` signifie uniquement autorisé dans le prototype, jamais validé médicalement. Les sources sont dans les métadonnées des fiches.
 
-- Ne jamais ajouter de contenu clinique non validé.
+- Aucun protocole n’est présenté comme validé cliniquement.
 - Ingestion et validation : `python scripts/ingest_corpus.py`.
 - Réindexation complète : `python scripts/ingest_corpus.py --recreate`.
 - Les documents sont filtrés par scénario, langue, version et statut ; le
@@ -312,18 +331,21 @@ Toutes les variables sont documentées dans `.env.example`. Les principales :
 | `OLLAMA_MODEL` | `qwen2.5:14b` | Modèle de classification |
 | `OLLAMA_ALT_MODEL` | `qwen2.5:3b` | Modèle léger de secours |
 | `OLLAMA_TIMEOUT_SECONDS` | `30` | Délai maximal d'inférence |
-| `QDRANT_COLLECTION` | `emergency_demo_corpus` | Collection Qdrant |
+| `QDRANT_COLLECTION` | `emergency_demo_corpus_final_hash` | Collection Qdrant |
 | `QDRANT_AUTO_INIT` / `QDRANT_AUTO_INGEST` | `true` | Initialisation au démarrage |
 | `EMBEDDING_PROVIDER` | `hash` | `hash` ou `sentence-transformers` |
 | `CONFIDENCE_THRESHOLD` | `0.60` | Seuil minimal de classification |
 | `MAX_MESSAGE_LENGTH` | `2000` | Longueur maximale d'un message |
 | `SESSION_TTL_SECONDS` | `3600` | Durée de vie d'une session |
 | `SESSION_MAX_MESSAGES` | `100` | Nombre maximal de messages |
-| `VITE_EMERGENCY_CONTACT_PLACEHOLDER` | espace réservé | Numéro d'urgence affiché (à vérifier) |
+| `VITE_EMERGENCY_CONTACT_PLACEHOLDER` | Maroc, 150 / 15 fixe | Numéro affiché, configurable |
 
 ### Workflow de réponse
 
-1. **Interprétation** : Ollama classe la situation en JSON strict.
+1. **Interprétation** : Ollama classe la situation en JSON strict. Pour une
+   réponse courte, le contexte de session (faits `KNOWN` déjà explicites,
+   catégorie connue, clarification en attente) est fourni comme donnée JSON
+   non fiable pour aider l'interprétation, sans jamais inventer de fait.
 2. **Validation** : contrôles déterministes (langue, confiance, injection,
    catégorie, incertitude).
 3. **Sélection** : recherche Qdrant filtrée sur le scénario et la langue.
@@ -342,8 +364,7 @@ Toutes les variables sont documentées dans `.env.example`. Les principales :
   hostiles détectées déclenchent un repli `PROMPT_INJECTION_SUSPECTED`.
 - Seuls les documents `APPROVED_DEMO` de la bonne langue, du bon scénario et
   de la bonne version peuvent être affichés.
-- Aucun numéro d'urgence réel n'est codé en dur : le bandeau utilise un
-  espace réservé configurable, à vérifier avant publication.
+- Le bandeau est configurable ; les numéros 150 et 15 depuis un fixe sont documentés dans le guide final. Aucun appel automatique.
 - L'API reste disponible même si Ollama ou Qdrant sont indisponibles.
 - Aucun secret n'est versionné ; `.env` est ignoré par Git.
 
@@ -351,8 +372,7 @@ Toutes les variables sont documentées dans `.env.example`. Les principales :
 
 - Sessions stockées **en mémoire** : elles ne survivent pas à un redémarrage
   et ne sont pas partagées entre plusieurs workers/instances.
-- Corpus volontairement synthétique et limité à 6 scénarios ; ce n'est pas
-  une base médicale.
+- Corpus de 10 scénarios pédagogiques ; aucune validation clinique ni garantie de complétude.
 - Les embeddings `hash` sont lexicaux, non sémantiques ; activez
   `sentence-transformers` pour une meilleure recherche.
 - La qualité de classification dépend du modèle Ollama choisi et de la
@@ -369,7 +389,7 @@ backend/
     agents/        workflow déterministe (LangGraph + repli)
     api/           routes FastAPI et dépendances
     core/          messages, exceptions, sécurité, logs
-    data/          corpus de démonstration synthétique
+    data/          corpus pédagogique de démonstration
     models/        schémas Pydantic et énumérations
     services/      Ollama, Qdrant, embeddings, sessions, corpus
     config.py      configuration par variables d'environnement

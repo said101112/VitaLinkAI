@@ -13,7 +13,7 @@ DEFAULT_LANGUAGE = LanguageCode.FR
 
 DISCLAIMER = (
     "Prototype académique — non validé médicalement. Le contenu affiché "
-    "provient uniquement d'un corpus de démonstration synthétique approuvé "
+    "provient uniquement de fiches pédagogiques sourcées, autorisées "
     "pour la démonstration. Ce service ne contacte pas automatiquement les "
     "secours et ne remplace pas une évaluation par un professionnel."
 )
@@ -170,28 +170,28 @@ INTERNAL_ERROR_MESSAGE: dict[LanguageCode, str] = {
 }
 
 DEMO_CONTENT_HEADER: dict[LanguageCode, str] = {
-    LanguageCode.FR: "Contenu exact du document de démonstration approuvé :",
-    LanguageCode.AR: "المحتوى الدقيق لوثيقة العرض المعتمدة:",
-    LanguageCode.DARIJA: "L contenu exact dyal l document demo approuvé:",
-    LanguageCode.UNKNOWN: "Contenu exact du document de démonstration approuvé :",
+    LanguageCode.FR: "Fiche pédagogique — situation décrite :",
+    LanguageCode.AR: "بطاقة تعليمية — الحالة الموصوفة:",
+    LanguageCode.DARIJA: "Fiche ta3limiya — l7ala li wsefti:",
+    LanguageCode.UNKNOWN: "Fiche pédagogique — situation décrite :",
 }
 
 DEMO_CONTENT_FOOTER: dict[LanguageCode, str] = {
     LanguageCode.FR: (
-        "Rappel : ce contenu est un document académique synthétique, non "
+        "Rappel : ce contenu est un résumé pédagogique, non "
         "validé médicalement. En cas d'urgence réelle, contactez les secours "
         "locaux."
     ),
     LanguageCode.AR: (
-        "تذكير: هذا المحتوى وثيقة أكاديمية اصطناعية غير معتمدة طبياً. في حالة "
+        "تذكير: هذا المحتوى ملخص تعليمي غير معتمد طبياً. في حالة "
         "طارئة حقيقية، اتصل بخدمات الطوارئ المحلية."
     ),
     LanguageCode.DARIJA: (
-        "Tadhkir: had l contenu watiqa akademiya synthétique, ma validyach "
+        "Tadhkir: had l contenu molakhas ta3limi, ma validyach "
         "tibiyan. Ila kanet wa9i3a khatira, 3ayet l les secours locaux."
     ),
     LanguageCode.UNKNOWN: (
-        "Rappel : ce contenu est un document académique synthétique, non "
+        "Rappel : ce contenu est un résumé pédagogique, non "
         "validé médicalement. Contactez les secours locaux en cas d'urgence "
         "réelle."
     ),
@@ -208,3 +208,33 @@ def fixed_message(
     messages: dict[LanguageCode, str], language: LanguageCode | None
 ) -> str:
     return messages[language_or_default(language)]
+
+# Fixed follow-up messages. They gather observations for the handover, not clinical decisions.
+FOLLOWUP_CONSCIOUSNESS = {
+    LanguageCode.FR: "Merci. J'ai ajouté vos observations au bilan. La personne répond-elle quand vous lui parlez ?",
+    LanguageCode.AR: "شكراً. أضفت ملاحظاتك إلى البلاغ. هل يستجيب الشخص عندما تتحدث إليه؟",
+    LanguageCode.DARIJA: "Chokran. Zedt lma3loumat f bilan. Wach kayjaweb ila hdert m3ah?",
+}
+FOLLOWUP_BREATHING = {
+    LanguageCode.FR: "Merci. J'ai ajouté vos observations au bilan. La personne respire-t-elle normalement ?",
+    LanguageCode.AR: "شكراً. أضفت ملاحظاتك إلى البلاغ. هل يتنفس الشخص بشكل طبيعي؟",
+    LanguageCode.DARIJA: "Chokran. Zedt lma3loumat f bilan. Wach kaytneffes 3adi?",
+}
+FOLLOWUP_ONSET = {
+    LanguageCode.FR: "Merci. À quel moment les signes ont-ils commencé, si vous le savez ?",
+    LanguageCode.AR: "شكراً. متى بدأت العلامات إن كنت تعرف؟",
+    LanguageCode.DARIJA: "Chokran. Fach bdaw l3alamat ila 3refti?",
+}
+FOLLOWUP_AGE = {
+    LanguageCode.FR: "Merci. S'agit-il d'un adulte ou d'un enfant, si vous le savez ?",
+    LanguageCode.AR: "شكراً. هل الشخص بالغ أم طفل إن كنت تعرف؟",
+    LanguageCode.DARIJA: "Chokran. Wach kbir wla drri ila 3refti?",
+}
+FOLLOWUP_READY = {
+    LanguageCode.FR: "Merci. Les observations rapportées figurent dans le bilan à droite. Vérifiez-les et ajoutez le lieu si vous le souhaitez. En cas réel, suivez les consignes des secours.",
+    LanguageCode.AR: "شكراً. الملاحظات المذكورة موجودة في البلاغ. تحقق منها وأضف الموقع إن أردت. في حالة حقيقية اتبع تعليمات الطوارئ.",
+    LanguageCode.DARIJA: "Chokran. Lma3loumat li glti kayna f bilan. T2ekked menha w zid lblassa ila bghiti. F l7ala l7a9i9iya tbe3 lms3fin.",
+}
+# Unknown-language fallback is included for consistency with fixed_message and TTS.
+for _table in (FOLLOWUP_CONSCIOUSNESS, FOLLOWUP_BREATHING, FOLLOWUP_ONSET, FOLLOWUP_AGE, FOLLOWUP_READY):
+    _table[LanguageCode.UNKNOWN] = _table[LanguageCode.FR]

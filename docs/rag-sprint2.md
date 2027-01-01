@@ -1,5 +1,7 @@
 # S2-02 — RAG multilingue et intégration Docker
 
+> Historique du Sprint 2 (corpus 1.0). Pour exécuter la version finale 2.0, consulter [final-demo.md](final-demo.md). Les mesures S2-02 restent archivées et ne constituent pas de nouvelles mesures sur la version finale.
+
 Responsable : Riyad Moukhliss. Ce lot est indépendant des branches voix et
 multi-tour. Les trois fichiers manquants de `backend/app/models/` sont repris
 à l'identique depuis `feature/s2-01-backend-multiturn` pour débloquer les imports ;

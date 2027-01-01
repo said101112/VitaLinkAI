@@ -59,7 +59,9 @@ function DocumentCard({
           <dd>{document.version}</dd>
         </div>
       </dl>
-      <p className="document-card__source">Source : {document.source}</p>
+      <p className="document-card__source">Source : {document.source.startsWith("https://www.redcross.org.uk/") ? (
+        <a href={document.source} target="_blank" rel="noopener noreferrer">British Red Cross — fiche d'origine</a>
+      ) : document.source}</p>
       {score !== null && (
         <p className="document-card__score">
           Similarité indicative : {score.toFixed(3)} — référence de recherche,

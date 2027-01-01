@@ -291,7 +291,7 @@ def test_retrieval_endpoint_enforces_filters(seeded):
     body = response.json()
     assert body["count"] >= 1
     assert body["status"] == "APPROVED_DEMO"
-    assert body["version"] == "1.0"
+    assert body["version"] == "2.0"
     for result in body["results"]:
         assert result["document"]["scenario"] == "EXTERNAL_BLEEDING"
         assert result["document"]["language"] == "FR"
@@ -325,7 +325,7 @@ def test_retrieval_endpoint_lists_only_approved_documents(seeded):
     response = client.get("/retrieval/documents")
     assert response.status_code == 200
     body = response.json()
-    assert body["count"] == 18
+    assert body["count"] == 30
     assert all(doc["status"] == "APPROVED_DEMO" for doc in body["documents"])
 
 

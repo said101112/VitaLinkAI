@@ -29,7 +29,7 @@ def _document(**overrides) -> CorpusDocument:
         "document_id": "DEMO-900",
         "scenario": "BURN",
         "language": "FR",
-        "version": "1.0",
+        "version": "2.0",
         "status": "APPROVED_DEMO",
         "source": "Academic demonstration material",
         "content": "Synthetic demonstration content. No medical instruction.",
@@ -49,14 +49,15 @@ def _seed(embeddings, qdrant, corpus):
 def test_demo_corpus_loads_only_approved_documents(services):
     _, _, _, corpus = services
     load_result = corpus.load_documents()
-    assert len(load_result.documents) == 18
+    assert len(load_result.documents) == 30
     assert not load_result.issues
     assert all(
         doc.status is DocumentStatus.APPROVED_DEMO for doc in load_result.documents
     )
     languages = {doc.language for doc in load_result.documents}
     assert languages == {LanguageCode.FR, LanguageCode.AR, LanguageCode.DARIJA}
-    assert "aucune instruction" in load_result.documents[0].content.lower()
+    assert all(doc.source.startswith("https://www.redcross.org.uk/") for doc in load_result.documents)
+    assert all(doc.version == "2.0" and doc.approved_at is None for doc in load_result.documents)
 
 
 def test_unapproved_document_is_rejected_by_loader(services, tmp_path):
@@ -110,18 +111,18 @@ def test_indexing_and_duplicate_prevention(services):
     _, embeddings, qdrant, corpus = services
     load_result = corpus.load_documents()
     first = corpus.ingest(load_result.documents, embeddings, qdrant)
-    assert first.indexed == 18
+    assert first.indexed == 30
     assert first.skipped_duplicates == 0
-    assert len(qdrant.list_documents()) == 18
+    assert len(qdrant.list_documents()) == 30
 
     second = corpus.ingest(load_result.documents, embeddings, qdrant)
     assert second.indexed == 0
-    assert second.skipped_duplicates == 18
-    assert len(qdrant.list_documents()) == 18
+    assert second.skipped_duplicates == 30
+    assert len(qdrant.list_documents()) == 30
 
     forced = corpus.ingest(load_result.documents, embeddings, qdrant, force=True)
-    assert forced.indexed == 18
-    assert len(qdrant.list_documents()) == 18
+    assert forced.indexed == 30
+    assert len(qdrant.list_documents()) == 30
 
 
 def test_language_filter_prevents_cross_language_retrieval(services):
@@ -132,7 +133,7 @@ def test_language_filter_prevents_cross_language_retrieval(services):
         vector,
         EmergencyCategory.EXTERNAL_BLEEDING,
         LanguageCode.FR,
-        "1.0",
+        "2.0",
     )
     assert fr_hits
     assert all(hit.document.language is LanguageCode.FR for hit in fr_hits)
@@ -145,7 +146,7 @@ def test_language_filter_prevents_cross_language_retrieval(services):
         vector,
         EmergencyCategory.EXTERNAL_BLEEDING,
         LanguageCode.AR,
-        "1.0",
+        "2.0",
     )
     assert ar_hits
     assert all(hit.document.language is LanguageCode.AR for hit in ar_hits)
@@ -159,7 +160,7 @@ def test_scenario_filter_prevents_cross_scenario_retrieval(services):
         vector,
         EmergencyCategory.BURN,
         LanguageCode.FR,
-        "1.0",
+        "2.0",
     )
     assert burn_hits
     assert all(hit.document.scenario is EmergencyCategory.BURN for hit in burn_hits)
@@ -175,7 +176,7 @@ def test_version_filter_is_strict(services):
             vector,
             EmergencyCategory.BURN,
             LanguageCode.FR,
-            "2.0",
+            "1.0",
         )
         == []
     )
@@ -186,7 +187,7 @@ def test_no_approved_document_returns_nothing(services):
     qdrant.ensure_collection(embeddings.dimension)
     vector = embeddings.embed_query("saignement")
     assert (
-        qdrant.search(vector, EmergencyCategory.EXTERNAL_BLEEDING, LanguageCode.FR, "1.0")
+        qdrant.search(vector, EmergencyCategory.EXTERNAL_BLEEDING, LanguageCode.FR, "2.0")
         == []
     )
 
@@ -202,7 +203,7 @@ def test_unapproved_document_cannot_be_retrieved(services):
             vector,
             EmergencyCategory.BURN,
             LanguageCode.FR,
-            "1.0",
+            "2.0",
         )
         == []
     )
@@ -214,7 +215,7 @@ def test_unknown_scenario_never_queries_corpus(services):
     _, embeddings, qdrant, _ = services
     vector = embeddings.embed_query("whatever")
     assert (
-        qdrant.search(vector, EmergencyCategory.UNKNOWN, LanguageCode.FR, "1.0") == []
+        qdrant.search(vector, EmergencyCategory.UNKNOWN, LanguageCode.FR, "2.0") == []
     )
 
 

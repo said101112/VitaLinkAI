@@ -29,7 +29,8 @@ COPY backend/app ./app
 COPY scripts ./scripts
 
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
-    && chown -R appuser:appuser /app
+    && mkdir -p /home/appuser/.cache/huggingface/hub \
+    && chown -R appuser:appuser /app /home/appuser/.cache
 USER appuser
 
 EXPOSE 8000

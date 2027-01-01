@@ -19,7 +19,11 @@ export const CATEGORY_LABELS: Record<EmergencyCategory, string> = {
   EXTERNAL_BLEEDING: "Saignement externe",
   BURN: "Brûlure",
   UNCONSCIOUSNESS: "Perte de conscience",
-  STROKE: "AVC (catégorie)",
+  STROKE: "AVC (signes rapportés)",
+  SEIZURE: "Convulsions",
+  FRACTURE: "Traumatisme osseux suspecté",
+  POISONING: "Intoxication suspectée",
+  CHEST_PAIN: "Douleur thoracique",
   UNKNOWN: "Situation indéterminée",
 };
 
@@ -66,3 +70,11 @@ export function confidenceLabel(
   }
   return `Clarté de classification : ${Math.round(confidence * 100)} %`;
 }
+export const OBSERVATION_LABELS: Record<string, string> = {
+  reported_symptom: "Faits observés", bleeding_location: "Zone du saignement",
+  burn_location: "Zone brûlée", breathing_status: "Respiration",
+  consciousness_status: "Conscience", speech_status: "Parole",
+  chest_pain: "Douleur thoracique", injury_mechanism: "Circonstances",
+  patient_age_group: "Tranche d’âge", time_since_onset: "Début des signes",
+  other_explicit_fact: "Autre fait rapporté",
+};

@@ -7,6 +7,10 @@ export type EmergencyCategory =
   | "BURN"
   | "UNCONSCIOUSNESS"
   | "STROKE"
+  | "SEIZURE"
+  | "FRACTURE"
+  | "POISONING"
+  | "CHEST_PAIN"
   | "UNKNOWN";
 
 export type ObservationStatus = "KNOWN" | "UNKNOWN";

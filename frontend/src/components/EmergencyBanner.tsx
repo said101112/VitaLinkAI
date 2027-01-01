@@ -1,5 +1,5 @@
 const DEFAULT_CONTACT_PLACEHOLDER =
-  "Numéro d'urgence local : À CONFIGURER — non vérifié par l'équipe projet";
+  "Maroc : 150 (ambulance / protection civile), 15 depuis un fixe";
 
 export function EmergencyBanner() {
   const contactPlaceholder =
@@ -20,9 +20,7 @@ export function EmergencyBanner() {
         <p className="emergency-banner__contact">{contactPlaceholder}</p>
         <p>
           Ce prototype académique <strong>ne contacte pas automatiquement</strong>{" "}
-          les services d'urgence et ne remplace pas une évaluation médicale. Les
-          coordonnées affichées sont des espaces réservés : elles doivent être
-          vérifiées et configurées par l'équipe projet avant toute diffusion.
+          les services d'urgence. En cas réel, appelez immédiatement les secours et mettez le téléphone en haut-parleur. Les fiches sont réservées à la démonstration; suivez les instructions du régulateur.
         </p>
       </div>
     </section>

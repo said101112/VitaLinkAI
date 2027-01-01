@@ -1,3 +1,5 @@
+import { DemoCases } from "./components/DemoCases";
+import { Handover } from "./components/Handover";
 import { ChatWindow } from "./components/ChatWindow";
 import { EmergencyBanner } from "./components/EmergencyBanner";
 import { LanguageSelector } from "./components/LanguageSelector";
@@ -46,8 +48,8 @@ export default function App() {
             AP
           </div>
           <div className="brand__text">
-            <p className="brand__eyebrow">Prototype académique · Sprint 1</p>
-            <h1>Assistant Pré-Hospitalier</h1>
+            <p className="brand__eyebrow">Prototype académique · Démonstration finale</p>
+            <h1>VitaLinkAI</h1>
             <p className="brand__subtitle">
               Chatbot agentique de premiers secours et d'assistance
               pré-hospitalière
@@ -125,7 +127,13 @@ export default function App() {
           />
         </section>
 
-        <aside className="info-panel" aria-label="Informations sur le prototype">
+        <aside className="info-panel" aria-label="Bilan et informations sur le prototype">
+          <DemoCases language={chat.preferredLanguage} busy={busy} onSend={(text) => void chat.sendMessage(text)} />
+          <Handover
+            key={chat.session?.session_id}
+            sessionId={chat.session?.session_id ?? ""}
+            busy={busy}
+          />
           <section className="info-card">
             <h2>Périmètre du prototype</h2>
             <ul>
@@ -138,7 +146,7 @@ export default function App() {
                 <strong>déterministes</strong>, jamais décidés par le modèle.
               </li>
               <li>
-                Seuls des documents synthétiques{" "}
+                Seules des fiches pédagogiques sourcées{" "}
                 <strong>APPROVED_DEMO</strong> du même scénario et de la même
                 langue peuvent être affichés.
               </li>
@@ -182,9 +190,9 @@ export default function App() {
       <footer className="app-footer">
         <p>
           Prototype académique — non validé médicalement. Le contenu affiché
-          provient exclusivement d'un corpus de démonstration synthétique.
+          provient de fiches pédagogiques sourcées, sans validation clinique.
         </p>
-        <p>Sprint 1 · FastAPI · React · Qdrant · Ollama</p>
+        <p>Version finale · FastAPI · React · Qdrant · Ollama</p>
       </footer>
     </div>
   );

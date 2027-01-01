@@ -7,8 +7,14 @@ services:
         INSTALL_EMBEDDINGS: "true"
     environment:
       OLLAMA_MODEL: "${RAG_OLLAMA_MODEL:-qwen2.5:3b}"
+      CORPUS_VERSION: "2.0"
+      OLLAMA_TIMEOUT_SECONDS: "50"
       EMBEDDING_PROVIDER: sentence-transformers
       EMBEDDING_MODEL: BAAI/bge-m3
       # Keep GPU memory for Qwen; CPU embedding is the reproducible default.
       EMBEDDING_DEVICE: "${RAG_EMBEDDING_DEVICE:-cpu}"
-      QDRANT_COLLECTION: "${RAG_QDRANT_COLLECTION:-emergency_demo_corpus_s2_bge_m3}"
+      QDRANT_COLLECTION: "${RAG_QDRANT_COLLECTION:-emergency_demo_corpus_final_bge_m3}"
+  frontend:
+    build:
+      args:
+        VITE_EMERGENCY_CONTACT_PLACEHOLDER: "${FINAL_EMERGENCY_CONTACT:-Maroc : 150 (ambulance / protection civile), 15 depuis un fixe}"

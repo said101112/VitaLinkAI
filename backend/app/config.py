@@ -48,12 +48,12 @@ class Settings(BaseSettings):
 
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str | None = None
-    qdrant_collection: str = "emergency_demo_corpus"
+    qdrant_collection: str = "emergency_demo_corpus_final_hash"
     qdrant_timeout_seconds: float = Field(default=10.0, gt=0)
     qdrant_auto_init: bool = True
     qdrant_auto_ingest: bool = True
 
-    corpus_version: str = "1.0"
+    corpus_version: str = "2.0"
     corpus_dir: str = str(DEFAULT_CORPUS_DIR)
     retrieval_limit: int = Field(default=3, ge=1, le=20)
     retrieval_score_threshold: float = Field(default=0.0, ge=0.0, le=1.0)

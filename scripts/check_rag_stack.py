@@ -15,10 +15,11 @@ from pathlib import Path
 import httpx
 
 CASES = Path(__file__).with_name("rag_eval_cases.json")
+FINAL_CASES = Path(__file__).with_name("final_demo_cases.json")
 
 
 def run_check(client: httpx.Client, expected_model: str, expected_collection: str,
-              all_cases: bool = False) -> dict:
+              all_cases: bool = False, version: str = "2.0") -> dict:
     health_response = client.get("health")
     health_response.raise_for_status()
     health = health_response.json()
@@ -27,7 +28,7 @@ def run_check(client: httpx.Client, expected_model: str, expected_collection: st
                and all(services.get(s) == "available" for s in ("api", "ollama", "qdrant"))
                and health.get("ollama_model") == expected_model
                and health.get("collection") == expected_collection)
-    groups = json.loads(CASES.read_text(encoding="utf-8"))
+    groups = json.loads((FINAL_CASES if version == "2.0" else CASES).read_text(encoding="utf-8"))
     if not all_cases:
         # A single representative scenario in every supported language.
         groups = [g for g in groups if g["scenario"] == "EXTERNAL_BLEEDING"]
@@ -56,7 +57,7 @@ def run_check(client: httpx.Client, expected_model: str, expected_collection: st
                         doc.get("status") == "APPROVED_DEMO"
                         and doc.get("scenario") == group["scenario"]
                         and doc.get("language") == group["language"]
-                        and doc.get("version") == "1.0"
+                        and doc.get("version") == version
                     )
                     rows.append({
                         "language": group["language"], "expected_category": group["scenario"],
@@ -84,13 +85,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api-url", default="http://127.0.0.1:8000")
     parser.add_argument("--model", default="qwen2.5:3b")
-    parser.add_argument("--collection", default="emergency_demo_corpus_s2_bge_m3")
-    parser.add_argument("--all-cases", action="store_true", help="Run all 36 fictional messages.")
+    parser.add_argument("--collection", default="emergency_demo_corpus_final_bge_m3")
+    parser.add_argument("--version", default="2.0")
+    parser.add_argument("--all-cases", action="store_true", help="Run all fictional scenario/language messages.")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     try:
         with httpx.Client(base_url=args.api_url.rstrip("/") + "/", timeout=120) as client:
-            report = run_check(client, args.model, args.collection, args.all_cases)
+            report = run_check(client, args.model, args.collection, args.all_cases, args.version)
     except (httpx.HTTPError, ValueError) as exc:
         report = {"passed": False, "error": f"{type(exc).__name__}: {exc}"}
     payload = json.dumps(report, ensure_ascii=False, indent=2)

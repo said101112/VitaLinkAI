@@ -18,8 +18,8 @@ export const WELCOME_TEXT =
   "Bienvenue dans ce prototype académique d'assistance pré-hospitalière. " +
   "Décrivez uniquement les faits observés, en français, en arabe ou en darija. " +
   "L'assistant analyse la situation localement et ne peut afficher que des " +
-  "documents de démonstration approuvés. Il ne pose aucun diagnostic, ne " +
-  "prescrit aucun traitement, ne donne aucune instruction médicale et ne " +
+  "fiches pédagogiques sourcées. Il ne pose aucun diagnostic, ne " +
+  "prescrit aucun traitement, ne remplace pas les secours et ne " +
   "contacte pas les secours.";
 
 function makeId(): string {

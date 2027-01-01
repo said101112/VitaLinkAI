@@ -82,7 +82,10 @@ class FakeOllama:
             index = min(self.calls - 1, len(self._responses) - 1)
             return self._responses[index]
         if callable(self._response):
-            return self._response(self.calls)
+            result = self._response(self.calls)
+            if isinstance(result, Exception):
+                raise result
+            return result
         if self._response is None:
             return json.dumps(make_classification_payload())
         return self._response

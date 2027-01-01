@@ -18,7 +18,7 @@ def test_health_returns_valid_response(seeded):
     assert body["services"]["ollama"] in {"available", "unavailable", "model_missing"}
     assert body["services"]["qdrant"] in {"available", "unavailable"}
     assert body["ollama_model"]
-    assert body["collection"] == "emergency_demo_corpus"
+    assert body["collection"] == "emergency_demo_corpus_final_hash"
     assert "timestamp" in body
 
 

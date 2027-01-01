@@ -44,7 +44,7 @@ class Query:
 
 def evaluation_data(settings: Settings) -> tuple[list[CorpusDocument], list[Query]]:
     """Use same-language/scenario competitors, not trivial one-document buckets."""
-    base = CorpusService(settings).load_documents(DEFAULT_CORPUS_DIR)
+    base = CorpusService(settings).load_documents(Path(__file__).parent / "fixtures" / "s2-02")
     if base.issues or not base.documents:
         raise ValueError("Original demo corpus missing or invalid.")
     documents = list(base.documents)
@@ -63,7 +63,7 @@ def evaluation_data(settings: Settings) -> tuple[list[CorpusDocument], list[Quer
             ))
             queries.append(Query(document_id, scenario, language, query))
     counts = Counter((q.scenario, q.language) for q in queries)
-    expected = {(s, l) for s in EmergencyCategory if s is not EmergencyCategory.UNKNOWN
+    expected = {(s, l) for s in (EmergencyCategory.CARDIAC_ARREST, EmergencyCategory.CHOKING, EmergencyCategory.EXTERNAL_BLEEDING, EmergencyCategory.BURN, EmergencyCategory.UNCONSCIOUSNESS, EmergencyCategory.STROKE)
                 for l in LanguageCode if l is not LanguageCode.UNKNOWN}
     if set(counts) != expected or any(n < 2 for n in counts.values()):
         raise ValueError("Every scenario/language needs at least two relevant test documents.")
