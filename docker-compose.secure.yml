@@ -1,5 +1,7 @@
 # Use with docker-compose.yml in a separate project. Runtime has no Internet route.
 services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.1
   frontend:
     pull_policy: build
   backend:
