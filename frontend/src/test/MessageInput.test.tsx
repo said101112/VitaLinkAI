@@ -60,4 +60,25 @@ describe("MessageInput", () => {
 
     expect(onSend).not.toHaveBeenCalled();
   });
+
+  it("propose d'arrêter la génération en cours", () => {
+    const onStop = vi.fn();
+    render(
+      <MessageInput
+        onSend={vi.fn()}
+        disabled={false}
+        isSending
+        onStop={onStop}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /envoyer/i }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Arrêter la génération" }),
+    );
+
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
 });

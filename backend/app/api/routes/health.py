@@ -1,6 +1,6 @@
 """Independent health checks.
 
-The API stays available when Ollama or Qdrant are down.
+The API stays available when the LLM provider or Qdrant are down.
 """
 
 from __future__ import annotations
@@ -24,11 +24,11 @@ router = APIRouter(tags=["health"])
 async def health(container: ContainerDep) -> HealthResponse:
     ollama_status = "unavailable"
     try:
-        ollama_health = await container.ollama.check_health()
-        if ollama_health.available:
-            ollama_status = "available" if ollama_health.model_available else "model_missing"
+        llm_health = await container.ollama.check_health()
+        if llm_health.available:
+            ollama_status = "available" if llm_health.model_available else "model_missing"
     except Exception as exc:
-        logger.warning("ollama health check failed: %s", type(exc).__name__)
+        logger.warning("llm health check failed: %s", type(exc).__name__)
 
     qdrant_status = "unavailable"
     try:
@@ -53,7 +53,8 @@ async def health(container: ContainerDep) -> HealthResponse:
         version=settings.app_version,
         environment=settings.environment,
         services=services,
-        ollama_model=settings.ollama_model,
+        llm_provider=settings.llm_provider,
+        ollama_model=settings.effective_llm_model or "unconfigured",
         collection=settings.qdrant_collection,
         timestamp=datetime.now(timezone.utc),
     )

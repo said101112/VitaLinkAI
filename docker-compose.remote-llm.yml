@@ -1,0 +1,14 @@
+# Optional override: use a remote OpenAI-compatible provider
+# (LLM_PROVIDER=groq, opencode or openai_compatible) and skip the bundled
+# Ollama container entirely.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.remote-llm.yml up --build -d
+services:
+  ollama:
+    profiles: ["bundled-ollama"]
+
+  backend:
+    depends_on: !override
+      qdrant:
+        condition: service_healthy

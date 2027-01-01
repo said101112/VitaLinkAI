@@ -3,33 +3,24 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
 
 import httpx
 
 from app.config import Settings
+from app.services.llm_provider import (
+    LLMHealth,
+    LLMModelNotFoundError,
+    LLMResponseError,
+    LLMUnavailableError,
+)
 
 logger = logging.getLogger(__name__)
 
-
-class OllamaUnavailableError(RuntimeError):
-    """Ollama is not reachable or returned a server error."""
-
-
-class OllamaModelNotFoundError(OllamaUnavailableError):
-    """The configured model is not installed on the Ollama server."""
-
-
-class OllamaResponseError(RuntimeError):
-    """Ollama responded but the payload is unusable."""
-
-
-@dataclass
-class OllamaHealth:
-    available: bool
-    model_available: bool = False
-    detail: str | None = None
-    models: list[str] = field(default_factory=list)
+# Backwards-compatible names kept for callers and tests written for Ollama.
+OllamaUnavailableError = LLMUnavailableError
+OllamaModelNotFoundError = LLMModelNotFoundError
+OllamaResponseError = LLMResponseError
+OllamaHealth = LLMHealth
 
 
 def _normalize_model_name(name: str) -> str:

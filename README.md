@@ -2,20 +2,23 @@
 
 Prototype académique de chatbot agentique de premiers secours et
 d'assistance pré-hospitalière. L'interface accepte des messages en
-**français**, **arabe** et **darija**, puis affiche uniquement des documents
-synthétiques de démonstration approuvés.
+**français**, **arabe** et **darija**, puis affiche uniquement des contenus
+approuvés : documents synthétiques de démonstration et extraits de
+recommandations officielles de premiers secours cités avec leur source.
 
 > **Avertissement** : ce projet est un prototype de recherche. Il ne pose
-> aucun diagnostic, ne délivre aucune instruction médicale, ne contacte pas
-> les secours et ne remplace jamais une évaluation par un professionnel de
-> santé. Les numéros d'urgence affichés dans l'interface sont des espaces
-> réservés à configurer et à vérifier avant toute diffusion.
+> aucun diagnostic et ne génère aucune instruction médicale : il restitue
+> uniquement des extraits approuvés. Il ne contacte pas les secours et ne
+> remplace jamais une évaluation par un professionnel de santé. Les numéros
+> d'urgence affichés dans l'interface sont des espaces réservés à configurer
+> et à vérifier avant toute diffusion.
 
 ## Sommaire
 
 - [Architecture](#architecture)
 - [Démarrage rapide avec Docker](#démarrage-rapide-avec-docker)
 - [Utiliser un Ollama natif](#utiliser-un-ollama-natif)
+- [Tester avec un provider distant (Groq, OpenCode, …)](#tester-avec-un-provider-distant-groq-opencode-)
 - [Développement local](#développement-local)
 - [Tests](#tests)
 - [API](#api)
@@ -37,19 +40,23 @@ Nginx (point d'entrée unique)
    └── /api/    → backend FastAPI (préfixe /api retiré)
                        │
                        ├── Ollama   : classification JSON stricte, locale
-                       └── Qdrant   : corpus de démonstration approuvé
+                       └── Qdrant   : corpus approuvé (démo + références)
 ```
 
 - **Backend** : FastAPI, Pydantic v2, workflow déterministe
   (`S0_WELCOME → S1_INTERPRETATION → S2_VALIDATION → S3_SELECTION →
   S4_RESPONSE → S5_END`), LangGraph lorsque disponible, sinon repli
   séquentiel équivalent.
-- **NLP** : Ollama reçoit le message dans une enveloppe non fiable et doit
-  renvoyer un JSON strict (catégorie, langue, confiance, observations,
-  incertitude). Le modèle ne rédige jamais la réponse finale.
+- **NLP** : le fournisseur LLM (Ollama local par défaut ou API compatible
+  OpenAI : Groq, OpenCode Console, etc.) reçoit le message dans une enveloppe
+  non fiable et doit renvoyer un JSON strict (catégorie, langue, confiance,
+  observations, incertitude). Le modèle ne rédige jamais la réponse finale.
 - **RAG** : Qdrant applique des filtres stricts
-  `scenario + language + version + status=APPROVED_DEMO`. Aucun document
-  hors corpus ne peut être retourné.
+  `scenario + language + version + status` avec les statuts approuvés
+  `APPROVED_DEMO` et `APPROVED_REFERENCE`. Aucun document hors corpus ne peut
+  être retourné. Les références officielles sont des extraits PDF découpés
+  avec attribution de la source et de la page et sont prioritaires sur le
+  corpus synthétique lorsqu'elles existent pour le scénario et la langue.
 - **Embeddings** : fournisseur `hash` déterministe par défaut (démarrage
   rapide, hors ligne) ou `sentence-transformers` avec `BAAI/bge-m3`
   (optionnel, image plus lourde).
@@ -57,8 +64,11 @@ Nginx (point d'entrée unique)
   expiration), limite de messages par session. Le contexte multi-tour
   (observations explicites `KNOWN`, dernière catégorie connue, langue,
   clarification en attente) est transmis au tour suivant.
-- **Frontend** : React 18 + TypeScript + Vite, bandeau d'urgence permanent,
-  rendu structuré de la réponse, messages d'erreur non techniques.
+- **Frontend** : React 18 + TypeScript + Vite, interface chat-first avec
+  barre d'urgence compacte, sidebar repliable (historique local, langue
+  FR/AR/Darija), suggestions de départ, rendu Markdown, citations ouvrant un
+  panneau source, actions Copier/Réessayer, tiroir Diagnostics et messages
+  d'erreur non techniques. Le fournisseur LLM est affiché en lecture seule.
 
 ## Démarrage rapide avec Docker
 
@@ -79,9 +89,13 @@ docker compose up --build -d
 ```
 
 Le premier démarrage construit les images, initialise la collection Qdrant
-et ingère automatiquement le corpus de démonstration.
+et ingère automatiquement le corpus de démonstration puis le corpus de
+référence officiel généré (`backend/app/data/reference_corpus/`).
 
-Le modèle Ollama **n'est pas téléchargé automatiquement**. Après le
+Pour tester sans modèle local (clé API distante), passez directement à
+[Tester avec un provider distant](#tester-avec-un-provider-distant-groq-opencode-).
+
+Sinon, le modèle Ollama **n'est pas téléchargé automatiquement**. Après le
 démarrage, provisionnez-le explicitement :
 
 ```bash
@@ -136,6 +150,72 @@ puisse l'atteindre, démarrez-le avec `OLLAMA_HOST=0.0.0.0` (ou utilisez
 l'override Docker standard). N'exposez jamais Ollama sur un réseau non
 maîtrisé.
 
+## Tester avec un provider distant (Groq, OpenCode, …)
+
+Le backend accepte tout fournisseur d'API compatible OpenAI pour la seule
+étape de classification JSON. Le reste du workflow (validation, filtres
+Qdrant, réponses) reste identique et déterministe. Aucun conteneur Ollama
+avec modèle n'est alors nécessaire.
+
+### Groq (gratuit, recommandé pour tester)
+
+1. Créez une clé gratuite sur <https://console.groq.com/keys>.
+2. Renseignez `.env` (copié depuis `.env.example`) :
+
+```dotenv
+LLM_PROVIDER=groq
+LLM_API_KEY=gsk_votre_cle
+LLM_MODEL=openai/gpt-oss-120b
+```
+
+`LLM_BASE_URL` est préréglé sur `https://api.groq.com/openai/v1`. Le plan
+gratuit donne accès à `openai/gpt-oss-120b` (modèle 120B, recommandé) et
+`openai/gpt-oss-20b`, avec des limites de débit (environ 10 requêtes/minute
+et 100 requêtes/jour, 8 000 tokens/minute au 20/12/2026 ; vérifiez
+<https://console.groq.com/settings/limits>). `qwen/qwen3.8-27b` est
+également proposé en aperçu. Démarrez ensuite la pile sans conteneur Ollama :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.remote-llm.yml up --build -d
+# ou : make up-remote
+curl http://localhost:8080/api/health
+```
+
+L'override `docker-compose.remote-llm.yml` désactive le service `ollama` et
+ne télécharge donc aucun modèle local.
+
+La santé doit indiquer `"llm_provider": "groq"` et
+`"services": {"ollama": "available", ...}` (la clé `ollama` désigne le
+fournisseur LLM actif). En cas de clé invalide, de modèle absent ou de limite
+atteinte, l'API reste disponible et renvoie le repli déterministe.
+
+### OpenCode Console (ex-Zen)
+
+```dotenv
+LLM_PROVIDER=opencode
+LLM_API_KEY=oc_sk_votre_cle
+LLM_MODEL=deepseek-v4.1-flash
+```
+
+URL de base préréglée : `https://opencode.ai/inference/openai/v1`
+(remplacez-la avec `LLM_BASE_URL` si votre compte utilise un autre chemin).
+Les modèles gratuits d'OpenCode ne sont accessibles que depuis l'application
+OpenCode (HTTP 403 pour les autres clients) ; utilisez un modèle payant ou un
+abonnement Go pour tester depuis ce backend.
+
+### Autre fournisseur compatible OpenAI
+
+```dotenv
+LLM_PROVIDER=openai_compatible
+LLM_BASE_URL=https://openrouter.ai/api/v1
+LLM_MODEL=nom_du_modele
+LLM_API_KEY=votre_cle
+```
+
+Les variables `GROQ_API_KEY` et `OPENCODE_API_KEY` sont également acceptées à
+la place de `LLM_API_KEY` pour les fournisseurs correspondants. La clé n'est
+jamais journalisée ni versionnée (`.env` est ignoré par Git).
+
 ## Développement local
 
 ### Backend
@@ -165,8 +245,14 @@ L'API est alors disponible sur `http://localhost:8000` (sans préfixe
 ```bash
 python scripts/initialize_qdrant.py
 python scripts/ingest_corpus.py
+python scripts/ingest_reference_pdfs.py   # régénère le JSONL depuis les PDF puis l'indexe
 python scripts/check_environment.py
 ```
+
+Le corpus de référence déjà généré est stocké dans
+`backend/app/data/reference_corpus/reference_corpus.jsonl` ; la commande
+`ingest_reference_pdfs.py` n'est nécessaire que pour le reconstruire ou
+réindexer les extraits.
 
 ### Frontend
 
@@ -191,9 +277,10 @@ PYTHONPATH=backend python -m pytest backend/tests -q
 $env:PYTHONPATH="backend"; python -m pytest backend/tests -q
 ```
 
-Résultat de référence Sprint 2 : **103 passed, 3 skipped** (les 3 tests
+Résultat de référence : **148 passed, 3 skipped** (les 3 tests
 `integration` sont ignorés par défaut). Les tests utilisent un faux serveur
-Ollama et un Qdrant en mémoire ; aucun service externe n'est requis.
+Ollama, un faux fournisseur OpenAI-compatible (MockTransport) et un Qdrant en
+mémoire ; aucun service externe n'est requis.
 
 #### Tests multi-tours (contexte de session)
 
@@ -231,7 +318,7 @@ et la création de session à travers Nginx.
 ```bash
 cd frontend
 npm run build     # tsc --noEmit + vite build
-npm test          # Vitest + Testing Library (16 tests)
+npm test          # Vitest + Testing Library (36 tests)
 ```
 
 ## API
@@ -265,8 +352,9 @@ curl -X POST http://localhost:8080/api/sessions/<SESSION_ID>/messages \
 ```
 
 La réponse contient la classification, la source
-(`RETRIEVED_DEMO`, `CLARIFICATION`, `FALLBACK`), le document approuvé
-éventuel, le motif de repli, le disclaimer et l'état de la session.
+(`RETRIEVED_DEMO`, `RETRIEVED_REFERENCE`, `CLARIFICATION`, `FALLBACK`), le
+document approuvé éventuel, le motif de repli, le disclaimer et l'état de la
+session.
 
 ## Corpus de démonstration
 
@@ -280,6 +368,33 @@ instruction médicale réelle.
 - Réindexation complète : `python scripts/ingest_corpus.py --recreate`.
 - Les documents sont filtrés par scénario, langue, version et statut ; le
   score de similarité est indicatif et n'a aucune valeur médicale.
+
+### Corpus de référence officiel (RAG PDF)
+
+`backend/app/data/reference_corpus/reference_corpus.jsonl` contient les
+extraits `REF-001`… générés à partir des PDF placés dans `docs/references/` :
+
+- **IFRC 2020 (FR)** : Inconscience, RCP/respiration anormale, étouffement,
+  hémorragies et traumatismes, brûlures, AVC.
+- **IFRC 2020 (AR)** : mêmes sections en arabe ; le PDF stocke deux pages
+  imprimées par page PDF (moitié droite = page paire, moitié gauche = page
+  impaire), extraites dans l'ordre de lecture.
+- **DGPC Maroc 2026 (FR)** : hémorragie, victime inconsciente/RCP, positions
+  d'attente, arrêt cardiaque.
+
+Les extraits sont marqués `APPROVED_REFERENCE`, versionnés avec le corpus et
+cités avec le titre de la source et la page. Les PDF anglais (IFRC/ERC 2025)
+ne sont pas indexés car le schéma linguistique ne gère que `FR`, `AR`,
+`DARIJA` et `UNKNOWN` ; aucune source officielle darija n'est disponible.
+L'extraction arabe est approximative sur certains glyphes du PDF : la source
+originale reste la référence.
+
+Pour reconstruire les extraits (nécessite `pymupdf`) :
+
+```bash
+python scripts/ingest_reference_pdfs.py --no-index   # génère seulement le JSONL
+python scripts/ingest_reference_pdfs.py --recreate --force  # génère et réindexe Qdrant
+```
 
 Pour activer les embeddings sémantiques :
 
@@ -301,7 +416,12 @@ Toutes les variables sont documentées dans `.env.example`. Les principales :
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
 | `APP_PORT` | `8080` | Port d'entrée Nginx |
-| `OLLAMA_MODEL` | `qwen2.5:14b` | Modèle de classification |
+| `LLM_PROVIDER` | `ollama` | `ollama`, `groq`, `opencode` ou `openai_compatible` |
+| `LLM_API_KEY` | — | Clé du fournisseur distant (ou `GROQ_API_KEY` / `OPENCODE_API_KEY`) |
+| `LLM_BASE_URL` | préréglage | URL de base OpenAI-compatible (obligatoire si `openai_compatible`) |
+| `LLM_MODEL` | préréglage | Identifiant du modèle distant (ex. `openai/gpt-oss-120b`) |
+| `LLM_TIMEOUT_SECONDS` | `30` | Délai maximal d'inférence distante |
+| `OLLAMA_MODEL` | `qwen2.5:14b` | Modèle de classification (quand `LLM_PROVIDER=ollama`) |
 | `OLLAMA_ALT_MODEL` | `qwen2.5:3b` | Modèle léger de secours |
 | `OLLAMA_TIMEOUT_SECONDS` | `30` | Délai maximal d'inférence |
 | `QDRANT_COLLECTION` | `emergency_demo_corpus` | Collection Qdrant |
@@ -311,7 +431,8 @@ Toutes les variables sont documentées dans `.env.example`. Les principales :
 | `MAX_MESSAGE_LENGTH` | `2000` | Longueur maximale d'un message |
 | `SESSION_TTL_SECONDS` | `3600` | Durée de vie d'une session |
 | `SESSION_MAX_MESSAGES` | `100` | Nombre maximal de messages |
-| `VITE_EMERGENCY_CONTACT_PLACEHOLDER` | espace réservé | Numéro d'urgence affiché (à vérifier) |
+| `VITE_EMERGENCY_CONTACT_NUMBER` | — | Numéro d'urgence prioritaire affiché dans le bandeau (à vérifier avant publication) |
+| `VITE_EMERGENCY_CONTACT_PLACEHOLDER` | espace réservé | Texte de repli si aucun numéro n'est configuré |
 
 ### Workflow de réponse
 
@@ -329,14 +450,15 @@ Toutes les variables sont documentées dans `.env.example`. Les principales :
 
 ## Principes de sécurité
 
-- Le modèle local **n'écrit pas** la réponse utilisateur : il ne produit
-  qu'un objet de classification validé par Pydantic.
+- Le modèle (local ou provider distant) **n'écrit pas** la réponse
+  utilisateur : il ne produit qu'un objet de classification validé par
+  Pydantic.
 - Le prompt système interdit explicitement le diagnostic, la prescription,
   les posologies et les instructions médicales inventées.
 - Le contenu utilisateur est encodé comme donnée non fiable ; les consignes
   hostiles détectées déclenchent un repli `PROMPT_INJECTION_SUSPECTED`.
-- Seuls les documents `APPROVED_DEMO` de la bonne langue, du bon scénario et
-  de la bonne version peuvent être affichés.
+- Seuls les documents `APPROVED_DEMO` ou `APPROVED_REFERENCE` de la bonne
+  langue, du bon scénario et de la bonne version peuvent être affichés.
 - Aucun numéro d'urgence réel n'est codé en dur : le bandeau utilise un
   espace réservé configurable, à vérifier avant publication.
 - L'API reste disponible même si Ollama ou Qdrant sont indisponibles.
@@ -346,14 +468,22 @@ Toutes les variables sont documentées dans `.env.example`. Les principales :
 
 - Sessions stockées **en mémoire** : elles ne survivent pas à un redémarrage
   et ne sont pas partagées entre plusieurs workers/instances.
-- Corpus volontairement synthétique et limité à 6 scénarios ; ce n'est pas
-  une base médicale.
+- Le corpus de démonstration reste synthétique et limité à 6 scénarios ; le
+  corpus de référence couvre ces scénarios en FR/AR uniquement (pas d'anglais
+  ni de darija officiels). Ce n'est pas une base médicale validée.
 - Les embeddings `hash` sont lexicaux, non sémantiques ; activez
   `sentence-transformers` pour une meilleure recherche.
-- La qualité de classification dépend du modèle Ollama choisi et de la
-  langue (la darija reste la plus difficile).
+- La qualité de classification dépend du modèle choisi (Ollama local ou
+  provider distant) et de la langue (la darija reste la plus difficile).
 - Pas d'authentification, pas de TLS, pas de chiffrement au repos : ce
   prototype doit rester sur un réseau local de démonstration.
+- L'historique des conversations est stocké uniquement dans le
+  `localStorage` du navigateur (aucun endpoint serveur de liste des sessions).
+- La révélation progressive des réponses est simulée côté client après
+  réception de la réponse complète ; l'API n'expose pas encore de streaming
+  token par token.
+- Le fournisseur LLM est configuré côté serveur et n'est pas modifiable
+  depuis l'interface.
 - Aucune validation clinique n'a été réalisée.
 
 ## Structure du dépôt
@@ -364,7 +494,7 @@ backend/
     agents/        workflow déterministe (LangGraph + repli)
     api/           routes FastAPI et dépendances
     core/          messages, exceptions, sécurité, logs
-    data/          corpus de démonstration synthétique
+    data/          corpus de démonstration + corpus de référence officiel
     models/        schémas Pydantic et énumérations
     services/      Ollama, Qdrant, embeddings, sessions, corpus
     config.py      configuration par variables d'environnement
@@ -373,8 +503,8 @@ backend/
   Dockerfile
 frontend/
   src/
-    components/    bandeau d'urgence, chat, saisie, statut
-    hooks/         session et santé
+    components/    sidebar, accueil, chat, Markdown, citations, diagnostics
+    hooks/         session, historique local, streaming simulé, Échap
     services/      client HTTP
     test/          tests Vitest
   Dockerfile
@@ -413,7 +543,14 @@ docker compose ps qdrant
 docker compose logs qdrant
 docker compose exec backend python scripts/check_environment.py
 docker compose exec backend python scripts/ingest_corpus.py
+docker compose exec backend python scripts/ingest_corpus.py --corpus-dir /app/app/data/reference_corpus --force
 ```
+
+Les PDF de `docs/references/` ne sont pas copiés dans l'image Docker : le
+JSONL de référence généré est ingéré automatiquement au démarrage
+(`QDRANT_AUTO_INGEST=true`). Pour le régénérer après modification des PDF,
+lancer `scripts/ingest_reference_pdfs.py --no-index` en local puis reconstruire
+l'image backend.
 
 **Une session renvoie 410**
 

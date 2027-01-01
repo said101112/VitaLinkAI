@@ -86,3 +86,15 @@ def test_liveness_does_not_require_services(build_client):
     response = client.get("/health/live")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+
+
+def test_health_exposes_active_llm_provider(build_client, fake_ollama_factory):
+    client, _ = build_client(
+        ollama=fake_ollama_factory(),
+        llm_provider="groq",
+        llm_api_key="gsk_test",
+        llm_model="openai/gpt-oss-20b",
+    )
+    body = client.get("/health").json()
+    assert body["llm_provider"] == "groq"
+    assert body["ollama_model"] == "openai/gpt-oss-20b"

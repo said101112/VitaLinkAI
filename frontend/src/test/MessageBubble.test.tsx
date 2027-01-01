@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MessageBubble } from "../components/MessageBubble";
 import type { ChatMessage, MessageResponse } from "../types";
 
@@ -33,7 +33,7 @@ const response: MessageResponse = {
     source: "demo_corpus.jsonl",
     content: "Situation synthétique de saignement externe.",
     approved_at: "2026-01-01T00:00:00Z",
-    },
+  },
   retrieval_score: 0.87,
   fallback_reason: null,
   heuristic_hint: null,
@@ -77,29 +77,75 @@ describe("MessageBubble", () => {
       />,
     );
 
-    expect(
-      screen.getByText("Mon frère saigne du bras."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Mon frère saigne du bras.")).toBeInTheDocument();
   });
 
-  it("affiche le document approuvé, les badges et le disclaimer", () => {
-    render(<MessageBubble message={assistantMessage()} />);
+  it("affiche une citation compacte et ouvre la source au clic", () => {
+    const onOpenSource = vi.fn();
+    render(
+      <MessageBubble
+        message={assistantMessage()}
+        onOpenSource={onOpenSource}
+      />,
+    );
 
     expect(
-      screen.getByText("Document de démonstration approuvé"),
+      screen.getByText(
+        "Un document de démonstration approuvé correspond à cette situation.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("DEMO-007")).toBeInTheDocument();
-    expect(screen.getByText("APPROVED_DEMO")).toBeInTheDocument();
+    expect(screen.getByText("Document de démonstration")).toBeInTheDocument();
+
+    expect(screen.queryByText("APPROVED_DEMO")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Similarité indicative/)).not.toBeInTheDocument();
     expect(
-      screen.getAllByText("Saignement externe").length,
-    ).toBeGreaterThanOrEqual(2);
-    expect(
-      screen.getByText(/Aucune instruction médicale réelle/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Similarité indicative : 0.870/)).toBeInTheDocument();
+      screen.queryByText(/Aucune instruction médicale réelle/),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Voir la source DEMO-007" }),
+    );
+    expect(onOpenSource).toHaveBeenCalledTimes(1);
+    expect(onOpenSource).toHaveBeenCalledWith({
+      document: response.document,
+      score: 0.87,
+    });
   });
 
-  it("signale une consigne hostile ignorée", () => {
+  it("propose Copier et Réessayer sur la dernière réponse", () => {
+    const onRetry = vi.fn();
+    render(
+      <MessageBubble
+        message={assistantMessage()}
+        isLatestAssistant
+        onRetry={onRetry}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /copier/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /réessayer/i }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("masque les actions pendant le streaming", () => {
+    render(
+      <MessageBubble
+        message={{
+          ...assistantMessage(),
+          text: "Réponse en cours",
+          isStreaming: true,
+        }}
+        isLatestAssistant
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /copier/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /réessayer/i })).toBeNull();
+  });
+
+  it("signale une consigne hostile ignorée sans exposer les détails techniques", () => {
     render(
       <MessageBubble
         message={assistantMessage({
@@ -114,10 +160,37 @@ describe("MessageBubble", () => {
     );
 
     expect(screen.getByText("Repli de sécurité")).toBeInTheDocument();
-    expect(screen.getByText("Motif de repli")).toBeInTheDocument();
+    expect(screen.getByText("Consigne hostile ignorée")).toBeInTheDocument();
+    expect(screen.queryByText("Motif de repli")).not.toBeInTheDocument();
     expect(
-      screen.getAllByText(/Consigne hostile ignorée/).length,
-    ).toBeGreaterThanOrEqual(2);
+      screen.queryByText("PROMPT_INJECTION_SUSPECTED"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("distingue un extrait de recommandations officielles", () => {
+    render(
+      <MessageBubble
+        message={assistantMessage({
+          source_type: "RETRIEVED_REFERENCE",
+          assistant_message:
+            "Extrait de recommandations officielles de premiers secours :",
+          document: {
+            ...response.document!,
+            document_id: "REF-001",
+            status: "APPROVED_REFERENCE",
+            source: "IFRC 2020 (FR) — Brûlures, p. 228",
+            content: "Refroidir la brûlure à l'eau courante.",
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Recommandations officielles")).toBeInTheDocument();
+    expect(screen.getByText("REF-001")).toBeInTheDocument();
+    expect(screen.getByText("Extrait de recommandations")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Document de démonstration"),
+    ).not.toBeInTheDocument();
   });
 
   it("affiche une notification système", () => {

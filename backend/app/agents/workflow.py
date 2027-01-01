@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from typing import Any
 
 from app.agents.state import (
@@ -23,14 +24,16 @@ from app.config import Settings
 from app.core import messages
 from app.models.enums import (
     ClassificationSource,
+    DocumentStatus,
     EmergencyCategory,
     FallbackReason,
     LanguageCode,
+    ObservationStatus,
     ResponseSource,
     SessionState,
     WorkflowDecision,
 )
-from app.models.schemas import NLPClassification
+from app.models.schemas import NLPClassification, Observation
 from app.services.embedding_service import EmbeddingService
 from app.services.nlp_service import ConversationContext, NLPService
 from app.services.qdrant_service import QdrantService
@@ -45,6 +48,61 @@ try:  # pragma: no cover - exercised through the LangGraph path when installed
 except Exception:  # pragma: no cover - sequential fallback
     LANGGRAPH_AVAILABLE = False
     END = START = StateGraph = None  # type: ignore[assignment]
+
+
+def build_retrieval_query(message: str, observations: list[Observation]) -> str:
+    parts = [message.strip()]
+    seen = parts[0].casefold()
+    for observation in observations:
+        if observation.status is not ObservationStatus.KNOWN:
+            continue
+        value = observation.value.strip()
+        if value and value.casefold() not in seen:
+            parts.append(value)
+            seen = f"{seen} {value.casefold()}"
+    return " ".join(part for part in parts if part)[:2000]
+
+
+_STEP_HEADING = "Étapes premiers secours"
+_STEP_MARKER_RE = re.compile(r"(?:^|\s)(\d{1,2})\.\s+")
+
+
+def format_reference_content(content: str) -> str:
+    heading_index = content.find(_STEP_HEADING)
+    has_heading = heading_index >= 0
+    if has_heading:
+        before = content[:heading_index].strip()
+        steps_text = content[heading_index + len(_STEP_HEADING) :].strip()
+    else:
+        before = ""
+        steps_text = content.strip()
+
+    steps_text = re.sub(r"(?:^|\s)\d{1,2}\.\s*$", "", steps_text).strip()
+    matches = list(_STEP_MARKER_RE.finditer(steps_text))
+    blocks = [block for block in (before, f"**{_STEP_HEADING}**" if has_heading else "") if block]
+
+    if not matches:
+        if steps_text:
+            blocks.append(steps_text)
+        return "\n\n".join(blocks)
+
+    intro = steps_text[: matches[0].start()].strip()
+    if intro:
+        if not has_heading and matches[0].group(1) != "1":
+            blocks.append(f"**1.** {intro}")
+        else:
+            blocks.append(intro)
+    for index, match in enumerate(matches):
+        start = match.end()
+        end = (
+            matches[index + 1].start()
+            if index + 1 < len(matches)
+            else len(steps_text)
+        )
+        step_text = steps_text[start:end].strip()
+        if step_text:
+            blocks.append(f"**{match.group(1)}.** {step_text}")
+    return "\n\n".join(blocks)
 
 
 class EmergencyWorkflow:
@@ -185,7 +243,10 @@ class EmergencyWorkflow:
         assert classification is not None
         source = state.get("classification_source", ClassificationSource.LLM)
 
-        if source is not ClassificationSource.LLM:
+        if source not in {
+            ClassificationSource.LLM,
+            ClassificationSource.SAFETY_OVERRIDE,
+        }:
             decision = WorkflowDecision.FALLBACK
         elif classification.category is EmergencyCategory.UNKNOWN:
             decision = WorkflowDecision.CLARIFY
@@ -215,9 +276,16 @@ class EmergencyWorkflow:
         classification = state["classification"]
         assert classification is not None
 
+        retrieval_query = build_retrieval_query(
+            state["message"],
+            [
+                *state.get("prior_observations", []),
+                *classification.observations,
+            ],
+        )
         try:
             vector = await asyncio.to_thread(
-                self._embeddings.embed_query, state["message"]
+                self._embeddings.embed_query, retrieval_query
             )
             hits = await asyncio.to_thread(
                 self._qdrant.search,
@@ -226,6 +294,7 @@ class EmergencyWorkflow:
                 classification.language,
                 self._settings.corpus_version,
                 self._settings.retrieval_limit,
+                query_text=retrieval_query,
             )
         except Exception as exc:
             logger.warning(
@@ -271,10 +340,25 @@ class EmergencyWorkflow:
         document = state.get("document")
 
         if decision is WorkflowDecision.RETRIEVE and document is not None:
-            header = messages.fixed_message(messages.DEMO_CONTENT_HEADER, language)
-            footer = messages.fixed_message(messages.DEMO_CONTENT_FOOTER, language)
-            assistant_message = f"{header}\n\n{document.content}\n\n{footer}"
-            source_type = ResponseSource.RETRIEVED_DEMO
+            content = document.content
+            if document.status is DocumentStatus.APPROVED_REFERENCE:
+                header = messages.fixed_message(
+                    messages.REFERENCE_CONTENT_HEADER, language
+                )
+                source_label = messages.fixed_message(
+                    messages.REFERENCE_SOURCE_LABEL, language
+                )
+                header = f"{header}\n{source_label} {document.source}"
+                footer = messages.fixed_message(
+                    messages.REFERENCE_CONTENT_FOOTER, language
+                )
+                content = format_reference_content(document.content)
+                source_type = ResponseSource.RETRIEVED_REFERENCE
+            else:
+                header = messages.fixed_message(messages.DEMO_CONTENT_HEADER, language)
+                footer = messages.fixed_message(messages.DEMO_CONTENT_FOOTER, language)
+                source_type = ResponseSource.RETRIEVED_DEMO
+            assistant_message = f"{header}\n\n{content}\n\n{footer}"
         elif decision is WorkflowDecision.CLARIFY:
             assistant_message = messages.fixed_message(
                 messages.CLARIFICATION_MESSAGE, language

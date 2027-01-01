@@ -75,7 +75,7 @@ export function isBackendUnavailable(error: unknown): boolean {
 export function friendlyErrorMessage(error: unknown): string {
   const normalized = normalizeError(error);
   if (normalized.status === undefined) {
-    return "Impossible de joindre le serveur local. Vérifiez que la pile Docker est démarrée, puis réessayez. En cas d'urgence réelle, contactez directement les secours locaux.";
+    return "Impossible de joindre le service pour le moment. Vérifiez votre connexion puis réessayez. En cas d'urgence réelle, contactez directement les secours locaux.";
   }
   if (normalized.status === 404 || normalized.status === 410) {
     return "La session a expiré. Une nouvelle conversation va être ouverte automatiquement.";
@@ -87,7 +87,7 @@ export function friendlyErrorMessage(error: unknown): string {
     return "La limite de messages de cette conversation est atteinte. Démarrez une nouvelle conversation.";
   }
   if ([502, 503, 504].includes(normalized.status)) {
-    return "Le service local est momentanément indisponible. Le bandeau d'urgence reste accessible. Réessayez dans un instant.";
+    return "Le service est momentanément indisponible. Réessayez dans un instant. En cas d'urgence réelle, contactez les secours locaux.";
   }
   return "Une erreur interne est survenue. Aucune instruction médicale n'a été générée. Réessayez ou contactez directement les secours locaux si la situation est grave.";
 }
@@ -122,6 +122,7 @@ export async function sendMessage(
   sessionId: string,
   content: string,
   preferredLanguage?: LanguageCode,
+  signal?: AbortSignal,
 ): Promise<MessageResponse> {
   try {
     const payload: { content: string; preferred_language?: LanguageCode } = {
@@ -133,9 +134,13 @@ export async function sendMessage(
     const response = await apiClient.post<MessageResponse>(
       `/sessions/${sessionId}/messages`,
       payload,
+      { signal },
     );
     return response.data;
   } catch (error) {
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     throw normalizeError(error);
   }
 }

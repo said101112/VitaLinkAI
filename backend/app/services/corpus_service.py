@@ -15,6 +15,10 @@ from app.services.qdrant_service import QdrantService
 
 logger = logging.getLogger(__name__)
 
+APPROVED_STATUSES = frozenset(
+    {DocumentStatus.APPROVED_DEMO, DocumentStatus.APPROVED_REFERENCE}
+)
+
 
 @dataclass(frozen=True)
 class CorpusIssue:
@@ -78,13 +82,14 @@ class CorpusService:
                         CorpusIssue(file=label, error=f"Invalid document schema: {exc}")
                     )
                     continue
-                if document.status is not DocumentStatus.APPROVED_DEMO:
+                if document.status not in APPROVED_STATUSES:
                     result.issues.append(
                         CorpusIssue(
                             file=label,
                             error=(
                                 f"Document {document.document_id} rejected: status "
-                                f"{document.status.value} is not APPROVED_DEMO"
+                                f"{document.status.value} is not APPROVED_DEMO or "
+                                "APPROVED_REFERENCE"
                             ),
                         )
                     )
@@ -152,14 +157,14 @@ class CorpusService:
             )
 
         for document in documents:
-            if document.status is not DocumentStatus.APPROVED_DEMO:
+            if document.status not in APPROVED_STATUSES:
                 issues.append(
                     CorpusIssue(
                         file=document.document_id,
                         error=f"Document rejected: status {document.status.value}",
                     )
                 )
-        approved = [d for d in documents if d.status is DocumentStatus.APPROVED_DEMO]
+        approved = [d for d in documents if d.status in APPROVED_STATUSES]
         rejected += len(documents) - len(approved)
         if not approved:
             return IngestReport(

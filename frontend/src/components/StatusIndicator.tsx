@@ -1,18 +1,17 @@
 import type { HealthResponse } from "../types";
-import { SERVICE_STATUS_LABELS } from "../utils/labels";
 
 interface StatusIndicatorProps {
   health: HealthResponse | null;
   error: string | null;
   isChecking: boolean;
-  onRefresh: () => void;
+  onOpen: () => void;
 }
 
 export function StatusIndicator({
   health,
   error,
   isChecking,
-  onRefresh,
+  onOpen,
 }: StatusIndicatorProps) {
   const state = health
     ? health.status === "healthy"
@@ -22,44 +21,28 @@ export function StatusIndicator({
       ? "offline"
       : "checking";
 
-  const label =
+  const stateLabel =
     state === "healthy"
       ? "Services disponibles"
       : state === "degraded"
         ? "Mode dégradé"
         : state === "offline"
-          ? "API indisponible"
-          : "Vérification…";
-
-  const detail = health
-    ? `Ollama : ${SERVICE_STATUS_LABELS[health.services.ollama] ?? health.services.ollama} · Qdrant : ${
-        SERVICE_STATUS_LABELS[health.services.qdrant] ?? health.services.qdrant
-      }`
-    : error
-      ? "Le bandeau d'urgence reste accessible."
-      : "Connexion au serveur local…";
+          ? "Service indisponible"
+          : "Vérification en cours";
 
   return (
-    <div
-      className={`status status--${state}`}
-      role="status"
-      aria-live="polite"
-      title={health ? detail : error ?? detail}
+    <button
+      type="button"
+      className={`system-pill system-pill--${state}`}
+      onClick={onOpen}
+      aria-label={`${stateLabel} — ouvrir Diagnostics et système`}
+      title={`${stateLabel} — ouvrir Diagnostics et système`}
     >
-      <span className="status__dot" aria-hidden="true" />
-      <span className="status__text">
-        <span className="status__label">{label}</span>
-        <span className="status__detail">{detail}</span>
-      </span>
-      <button
-        type="button"
-        className="status__refresh"
-        onClick={onRefresh}
-        disabled={isChecking}
-        aria-label="Vérifier à nouveau les services"
-      >
-        {isChecking ? "…" : "↻"}
-      </button>
-    </div>
+      <span className="system-pill__dot" aria-hidden="true" />
+      <span className="system-pill__label">Système</span>
+      {isChecking && (
+        <span className="system-pill__spinner" aria-hidden="true" />
+      )}
+    </button>
   );
 }

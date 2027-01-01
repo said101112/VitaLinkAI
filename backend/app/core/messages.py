@@ -13,9 +13,10 @@ DEFAULT_LANGUAGE = LanguageCode.FR
 
 DISCLAIMER = (
     "Prototype académique — non validé médicalement. Le contenu affiché "
-    "provient uniquement d'un corpus de démonstration synthétique approuvé "
-    "pour la démonstration. Ce service ne contacte pas automatiquement les "
-    "secours et ne remplace pas une évaluation par un professionnel."
+    "provient soit d'un corpus de démonstration synthétique approuvé, soit "
+    "d'extraits de recommandations officielles de premiers secours citées "
+    "avec leur source. Ce service ne contacte pas automatiquement les secours "
+    "et ne remplace pas une évaluation par un professionnel."
 )
 
 CLARIFICATION_MESSAGE: dict[LanguageCode, str] = {
@@ -73,23 +74,23 @@ UNAVAILABLE_MESSAGE: dict[LanguageCode, str] = {
 
 RETRIEVAL_UNAVAILABLE_MESSAGE: dict[LanguageCode, str] = {
     LanguageCode.FR: (
-        "La recherche dans le corpus de démonstration est momentanément "
+        "La recherche dans le corpus documentaire approuvé est momentanément "
         "indisponible. Aucune instruction médicale ne sera générée. Vous pouvez "
         "réessayer, ou contacter directement les secours locaux si la situation "
         "est grave."
     ),
     LanguageCode.AR: (
-        "البحث في مجموعة وثائق العرض غير متاح مؤقتاً. لن يتم إنشاء أي تعليمات "
-        "طبية. يمكنك المحاولة مرة أخرى، أو الاتصال مباشرة بخدمات الطوارئ "
-        "المحلية إذا كانت الحالة خطيرة."
+        "البحث في مجموعة الوثائق المعتمدة غير متاح مؤقتاً. لن يتم إنشاء أي "
+        "تعليمات طبية. يمكنك المحاولة مرة أخرى، أو الاتصال مباشرة بخدمات "
+        "الطوارئ المحلية إذا كانت الحالة خطيرة."
     ),
     LanguageCode.DARIJA: (
-        "L recherche f corpus demo ma khdamach daba. Ma ghadi n3tiw ta ta3lima "
-        "tibiya. 3awd jarreb, wla 3ayet nichan l les secours locaux ila l7ala "
-        "khatira."
+        "L recherche f corpus approuvé ma khdamach daba. Ma ghadi n3tiw ta "
+        "ta3lima tibiya. 3awd jarreb, wla 3ayet nichan l les secours locaux "
+        "ila l7ala khatira."
     ),
     LanguageCode.UNKNOWN: (
-        "La recherche dans le corpus de démonstration est momentanément "
+        "La recherche dans le corpus documentaire approuvé est momentanément "
         "indisponible. Aucune instruction médicale ne sera générée. Contactez "
         "les secours locaux si la situation est grave."
     ),
@@ -97,25 +98,24 @@ RETRIEVAL_UNAVAILABLE_MESSAGE: dict[LanguageCode, str] = {
 
 NO_DOCUMENT_MESSAGE: dict[LanguageCode, str] = {
     LanguageCode.FR: (
-        "Aucun document de démonstration approuvé ne correspond à cette "
-        "situation. Politique de sécurité : aucune instruction médicale non "
-        "validée ne sera générée. Si la situation est grave, contactez "
-        "immédiatement les secours locaux."
+        "Aucun document approuvé ne correspond à cette situation. Politique de "
+        "sécurité : aucune instruction médicale non validée ne sera générée. Si "
+        "la situation est grave, contactez immédiatement les secours locaux."
     ),
     LanguageCode.AR: (
-        "لا توجد وثيقة عرض معتمدة تطابق هذه الحالة. سياسة الأمان: لن يتم "
-        "إنشاء أي تعليمات طبية غير معتمدة. إذا كانت الحالة خطيرة، اتصل فوراً "
-        "بخدمات الطوارئ المحلية."
+        "لا توجد وثيقة معتمدة تطابق هذه الحالة. سياسة الأمان: لن يتم إنشاء أي "
+        "تعليمات طبية غير معتمدة. إذا كانت الحالة خطيرة، اتصل فوراً بخدمات "
+        "الطوارئ المحلية."
     ),
     LanguageCode.DARIJA: (
-        "Ma kayna ta watiqa demo approuvée li katmatch had l7ala. Politique "
-        "dyal securité: ma ghadi n3tiw ta ta3lima tibiya ma validyach. Ila "
-        "l7ala khatira, 3ayet daba l les secours locaux."
+        "Ma kayna ta watiqa approuvée li katmatch had l7ala. Politique dyal "
+        "securité: ma ghadi n3tiw ta ta3lima tibiya ma validyach. Ila l7ala "
+        "khatira, 3ayet daba l les secours locaux."
     ),
     LanguageCode.UNKNOWN: (
-        "Aucun document de démonstration approuvé ne correspond à cette "
-        "situation. Aucune instruction médicale non validée ne sera générée. "
-        "Contactez immédiatement les secours locaux si la situation est grave."
+        "Aucun document approuvé ne correspond à cette situation. Aucune "
+        "instruction médicale non validée ne sera générée. Contactez "
+        "immédiatement les secours locaux si la situation est grave."
     ),
 }
 
@@ -194,6 +194,45 @@ DEMO_CONTENT_FOOTER: dict[LanguageCode, str] = {
         "Rappel : ce contenu est un document académique synthétique, non "
         "validé médicalement. Contactez les secours locaux en cas d'urgence "
         "réelle."
+    ),
+}
+
+
+REFERENCE_CONTENT_HEADER: dict[LanguageCode, str] = {
+    LanguageCode.FR: "Extrait de recommandations officielles de premiers secours :",
+    LanguageCode.AR: "مقتطف من التوصيات الرسمية للإسعافات الأولية:",
+    LanguageCode.DARIJA: "Extrait de recommandations officielles de premiers secours :",
+    LanguageCode.UNKNOWN: "Extrait de recommandations officielles de premiers secours :",
+}
+
+REFERENCE_SOURCE_LABEL: dict[LanguageCode, str] = {
+    LanguageCode.FR: "Source :",
+    LanguageCode.AR: "المصدر:",
+    LanguageCode.DARIJA: "Source :",
+    LanguageCode.UNKNOWN: "Source :",
+}
+
+REFERENCE_CONTENT_FOOTER: dict[LanguageCode, str] = {
+    LanguageCode.FR: (
+        "Extrait reproduit à titre informatif à partir de la source citée "
+        "(voir le document original pour le contexte complet). Ce prototype ne "
+        "remplace ni un avis médical ni les services d'urgence ; en cas "
+        "d'urgence réelle, contactez immédiatement les secours locaux."
+    ),
+    LanguageCode.AR: (
+        "مقتطف منقول لأغراض المعلومات من المصدر المذكور (راجع الوثيقة الأصلية "
+        "للسياق الكامل). هذا النموذج الأولي لا يغني عن الاستشارة الطبية ولا عن "
+        "خدمات الطوارئ؛ في حالة طوارئ حقيقية اتصل فوراً بخدمات الطوارئ المحلية."
+    ),
+    LanguageCode.DARIJA: (
+        "Extrait reproduit à titre informatif à partir de la source citée. Ce "
+        "prototype ne remplace ni un avis médical ni les services d'urgence ; "
+        "en cas d'urgence réelle, contactez immédiatement les secours locaux."
+    ),
+    LanguageCode.UNKNOWN: (
+        "Extrait reproduit à titre informatif à partir de la source citée. Ce "
+        "prototype ne remplace ni un avis médical ni les services d'urgence ; "
+        "en cas d'urgence réelle, contactez immédiatement les secours locaux."
     ),
 }
 

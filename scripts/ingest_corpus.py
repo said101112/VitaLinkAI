@@ -8,7 +8,10 @@ import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT / "backend"))
+_BACKEND_DIR = PROJECT_ROOT / "backend"
+if not (_BACKEND_DIR / "app").is_dir():
+    _BACKEND_DIR = PROJECT_ROOT
+sys.path.insert(0, str(_BACKEND_DIR))
 
 from app.config import get_settings  # noqa: E402
 from app.services.corpus_service import CorpusService  # noqa: E402

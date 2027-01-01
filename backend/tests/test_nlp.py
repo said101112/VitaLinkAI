@@ -41,6 +41,41 @@ def test_valid_llm_output_is_accepted(
     assert fake.calls == 1
 
 
+def test_cardiac_arrest_red_flags_override_inconsistent_label(
+    make_settings, fake_ollama_factory, classification_payload
+):
+    fake = fake_ollama_factory(
+        response=json.dumps(
+            classification_payload(category="UNCONSCIOUSNESS", confidence=0.88)
+        )
+    )
+    outcome = _run(
+        NLPService(fake, make_settings()),
+        "Un homme s'est effondré, il ne répond pas et ne respire pas normalement.",
+    )
+    assert outcome.source is ClassificationSource.SAFETY_OVERRIDE
+    assert outcome.classification.category is EmergencyCategory.CARDIAC_ARREST
+    assert outcome.classification.confidence >= 0.9
+    assert outcome.classification.uncertainty is False
+    assert outcome.classification.clarification_required is False
+
+
+def test_normal_breathing_unconsciousness_is_not_overridden(
+    make_settings, fake_ollama_factory, classification_payload
+):
+    fake = fake_ollama_factory(
+        response=json.dumps(
+            classification_payload(category="UNCONSCIOUSNESS", confidence=0.9)
+        )
+    )
+    outcome = _run(
+        NLPService(fake, make_settings()),
+        "Une personne est inconsciente mais respire normalement.",
+    )
+    assert outcome.source is ClassificationSource.LLM
+    assert outcome.classification.category is EmergencyCategory.UNCONSCIOUSNESS
+
+
 def test_invalid_category_from_llm_falls_back(
     make_settings, fake_ollama_factory
 ):

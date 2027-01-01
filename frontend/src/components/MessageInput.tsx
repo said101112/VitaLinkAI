@@ -1,19 +1,34 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MAX_MESSAGE_LENGTH } from "../hooks/useChat";
+import { SendIcon, StopIcon } from "./Icons";
 
 interface MessageInputProps {
   onSend: (text: string) => void;
   disabled: boolean;
   isSending: boolean;
+  onStop?: () => void;
 }
 
 export function MessageInput({
   onSend,
   disabled,
   isSending,
+  onStop,
 }: MessageInputProps) {
   const [value, setValue] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (!field) {
+      return;
+    }
+    field.style.height = "auto";
+    if (field.scrollHeight > 0) {
+      field.style.height = `${Math.min(field.scrollHeight, 168)}px`;
+    }
+  }, [value]);
 
   const submit = () => {
     const trimmed = value.trim();
@@ -21,7 +36,7 @@ export function MessageInput({
       setLocalError("Décrivez la situation avant d'envoyer un message.");
       return;
     }
-    if (disabled) {
+    if (disabled || isSending) {
       return;
     }
     setLocalError(null);
@@ -41,53 +56,80 @@ export function MessageInput({
   };
 
   const remaining = MAX_MESSAGE_LENGTH - value.length;
+  const showRemaining = remaining <= 200;
 
   return (
     <form
-      className="message-input"
+      className="composer"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      <label className="message-input__label" htmlFor="message-field">
+      <label className="sr-only" htmlFor="message-field">
         Votre description
       </label>
-      <textarea
-        id="message-field"
-        className="message-input__field"
-        value={value}
-        onChange={(event) => {
-          setValue(event.target.value);
-          if (localError) {
-            setLocalError(null);
-          }
-        }}
-        onKeyDown={handleKeyDown}
-        placeholder="Décrivez les faits observés (français, arabe ou darija)…"
-        rows={2}
-        maxLength={MAX_MESSAGE_LENGTH}
-        disabled={disabled}
-        aria-describedby="message-help"
-      />
-      <div className="message-input__footer">
-        <p id="message-help" className="message-input__help">
-          Entrée pour envoyer · Maj+Entrée pour aller à la ligne ·{" "}
-          {remaining} caractères restants
-        </p>
-        <button
-          type="submit"
-          className="button button--primary message-input__send"
-          disabled={disabled || isSending || !value.trim()}
-        >
-          {isSending ? "Analyse…" : "Envoyer"}
-        </button>
+
+      <div className="composer__box">
+        <textarea
+          ref={fieldRef}
+          id="message-field"
+          className="composer__field"
+          value={value}
+          onChange={(event) => {
+            setValue(event.target.value);
+            if (localError) {
+              setLocalError(null);
+            }
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder="Décrivez les faits observés…"
+          rows={1}
+          maxLength={MAX_MESSAGE_LENGTH}
+          disabled={disabled}
+          aria-describedby="message-help"
+        />
+
+        <div className="composer__bar">
+          <p id="message-help" className="composer__hint">
+            {showRemaining
+              ? `${remaining} caractères restants`
+              : "Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne"}
+          </p>
+
+          {isSending && onStop ? (
+            <button
+              type="button"
+              className="composer__stop"
+              onClick={onStop}
+              aria-label="Arrêter la génération"
+            >
+              <StopIcon width={14} height={14} />
+              <span>Arrêter</span>
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="composer__send"
+              disabled={disabled || isSending || !value.trim()}
+              aria-label="Envoyer"
+              title="Envoyer"
+            >
+              <SendIcon width={17} height={17} />
+            </button>
+          )}
+        </div>
       </div>
+
       {localError && (
-        <p className="message-input__error" role="alert">
+        <p className="composer__error" role="alert">
           {localError}
         </p>
       )}
+
+      <p className="composer__caption">
+        Contenu de démonstration — ne remplace pas les secours.
+      </p>
     </form>
   );
 }

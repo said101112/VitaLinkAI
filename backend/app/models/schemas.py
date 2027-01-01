@@ -133,11 +133,11 @@ class SessionSummaryResponse(BaseModel):
 
 
 class CorpusDocument(BaseModel):
-    """Demonstration document stored in Qdrant."""
+    """Approved demonstration or official-reference document stored in Qdrant."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    document_id: str = Field(pattern=r"^DEMO-\d{3,6}$")
+    document_id: str = Field(pattern=r"^(DEMO|REF)-\d{3,6}$")
     scenario: EmergencyCategory
     language: LanguageCode
     version: str = Field(pattern=r"^\d+\.\d+(\.\d+)?$")
@@ -211,6 +211,7 @@ class HealthResponse(BaseModel):
     version: str
     environment: str
     services: dict[str, str]
+    llm_provider: str = "ollama"
     ollama_model: str
     collection: str
     timestamp: datetime

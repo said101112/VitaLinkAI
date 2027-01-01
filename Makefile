@@ -1,6 +1,6 @@
 INTEGRATION_API_BASE_URL ?= http://localhost:8080/api
 
-.PHONY: help config up up-native down ps logs build test test-backend test-frontend test-live check init-qdrant ingest shell provision-model provision-small-model
+.PHONY: help config up up-native up-remote down ps logs build test test-backend test-frontend test-live check init-qdrant ingest shell provision-model provision-small-model
 
 help:
 	@echo "Emergency Assistant - Sprint 1"
@@ -8,6 +8,7 @@ help:
 	@echo "  make config             Validate docker-compose.yml"
 	@echo "  make up                 Build and start the full stack (http://localhost:8080)"
 	@echo "  make up-native          Use an Ollama server already running on the host"
+	@echo "  make up-remote          Run with a remote LLM provider (no Ollama container)"
 	@echo "  make down               Stop the stack"
 	@echo "  make ps                 Show container status"
 	@echo "  make logs               Follow backend logs"
@@ -15,7 +16,7 @@ help:
 	@echo "  make test-live          Run live integration tests (INTEGRATION_API_BASE_URL required)"
 	@echo "  make check              Run environment diagnostics"
 	@echo "  make init-qdrant        Initialize the Qdrant collection"
-	@echo "  make ingest             Validate and ingest the demo corpus"
+	@echo "  make ingest             Validate and ingest demo + reference corpora"
 	@echo "  make provision-model    Pull the configured Ollama model (separate step)"
 	@echo "  make provision-small-model Pull the smaller fallback model"
 
@@ -27,6 +28,9 @@ up:
 
 up-native:
 	docker compose -f docker-compose.yml -f docker-compose.native-ollama.yml up --build -d
+
+up-remote:
+	docker compose -f docker-compose.yml -f docker-compose.remote-llm.yml up --build -d
 
 down:
 	docker compose down
@@ -59,6 +63,7 @@ init-qdrant:
 
 ingest:
 	docker compose exec backend python scripts/ingest_corpus.py
+	docker compose exec backend python scripts/ingest_corpus.py --corpus-dir /app/app/data/reference_corpus --force
 
 shell:
 	docker compose exec backend python -c "print('backend shell: use docker compose exec backend bash')"

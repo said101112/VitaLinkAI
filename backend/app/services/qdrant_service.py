@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import re
+import unicodedata
 import uuid
 from typing import Any
 
@@ -16,10 +18,498 @@ logger = logging.getLogger(__name__)
 
 POINT_NAMESPACE = uuid.UUID("7c9d8f9e-3b6b-4f2b-9f31-2c5d0a7e7b10")
 PAYLOAD_INDEXES = ("document_id", "scenario", "language", "version", "status")
+APPROVED_STATUSES = (
+    DocumentStatus.APPROVED_DEMO,
+    DocumentStatus.APPROVED_REFERENCE,
+)
+
+_TOKEN_RE = re.compile(r"[a-z0-9\u0600-\u06FF]+")
+_STOPWORDS = frozenset(
+    {
+        "a",
+        "ai",
+        "au",
+        "aux",
+        "avec",
+        "ce",
+        "cet",
+        "cette",
+        "dans",
+        "de",
+        "des",
+        "du",
+        "elle",
+        "en",
+        "est",
+        "et",
+        "il",
+        "je",
+        "j",
+        "la",
+        "le",
+        "les",
+        "ma",
+        "mais",
+        "mes",
+        "mon",
+        "ne",
+        "ou",
+        "par",
+        "pas",
+        "personne",
+        "plus",
+        "pour",
+        "que",
+        "qui",
+        "sa",
+        "se",
+        "ses",
+        "son",
+        "sur",
+        "un",
+        "une",
+        "apres",
+        "après",
+        "في",
+        "من",
+        "على",
+        "هو",
+        "هي",
+        "هذا",
+        "هذه",
+        "مع",
+        "و",
+        "أو",
+        "لا",
+        "ما",
+        "أن",
+        "ان",
+    }
+)
+_BODY_REGION_TERMS: dict[str, frozenset[str]] = {
+    "limb": frozenset(
+        {
+            "main",
+            "mains",
+            "paume",
+            "paumes",
+            "doigt",
+            "doigts",
+            "poignet",
+            "poignets",
+            "bras",
+            "avant",
+            "coude",
+            "coudes",
+            "jambe",
+            "jambes",
+            "cuisse",
+            "cuisses",
+            "genou",
+            "genoux",
+            "mollet",
+            "mollets",
+            "pied",
+            "pieds",
+            "orteil",
+            "orteils",
+            "cheville",
+            "chevilles",
+            "يد",
+            "يدين",
+            "كف",
+            "كفين",
+            "ذراع",
+            "ذراعين",
+            "ساق",
+            "ساقين",
+            "رجل",
+            "رجلين",
+            "قدم",
+            "قدمين",
+            "اصبع",
+            "اصابع",
+            "معصم",
+            "كوع",
+            "كتف",
+            "كتفين",
+        }
+    ),
+    "torso": frozenset(
+        {
+            "thorax",
+            "poitrine",
+            "pectoral",
+            "pectoraux",
+            "cote",
+            "cotes",
+            "abdomen",
+            "abdominal",
+            "ventre",
+            "dos",
+            "flanc",
+            "flancs",
+            "صدر",
+            "بطن",
+            "ظهر",
+            "جذع",
+        }
+    ),
+    "head": frozenset(
+        {
+            "tete",
+            "crane",
+            "visage",
+            "face",
+            "figure",
+            "front",
+            "oeil",
+            "yeux",
+            "oreille",
+            "oreilles",
+            "nez",
+            "bouche",
+            "levre",
+            "levres",
+            "langue",
+            "cou",
+            "gorge",
+            "راس",
+            "وجه",
+            "عين",
+            "عينين",
+            "اذن",
+            "انف",
+            "فم",
+            "شفاه",
+            "لسان",
+            "رقبة",
+            "حلق",
+        }
+    ),
+}
+_EDUCATIONAL_MARKERS = frozenset(
+    {
+        "participants",
+        "formateurs",
+        "etude",
+        "etudes",
+        "recherche",
+        "recherches",
+        "cohorte",
+        "cohortes",
+        "essai",
+        "essais",
+        "preuve",
+        "preuves",
+        "apprenants",
+        "resultats",
+        "donnees",
+        "revue",
+        "simulation",
+        "simulations",
+        "evaluation",
+        "evaluations",
+        "statistique",
+        "pourcentage",
+        "المتعلمين",
+        "المتعلمون",
+        "المعلمين",
+        "المشاركين",
+        "المشاركون",
+        "الدراسة",
+        "البحث",
+        "السيناريوهات",
+        "الادوار",
+    }
+)
+_ACTION_TERMS = frozenset(
+    {
+        "appliquer",
+        "appliquez",
+        "appelez",
+        "appeler",
+        "acceder",
+        "accedez",
+        "demandez",
+        "aidez",
+        "aider",
+        "refroidir",
+        "refroidissez",
+        "couvrir",
+        "couvrez",
+        "allonger",
+        "allongez",
+        "placer",
+        "placez",
+        "utiliser",
+        "utilisez",
+        "contacter",
+        "contactez",
+        "surveiller",
+        "surveillez",
+        "pratiquer",
+        "pratiquez",
+        "stoppez",
+        "appuyer",
+        "alerter",
+        "retirez",
+        "retirer",
+        "envisager",
+        "envisagez",
+        "continuer",
+        "continuez",
+        "commencer",
+        "commencez",
+        "maintenir",
+        "maintenez",
+    }
+)
+_STEP_SECTION_PHRASES = (
+    "etapes premiers secours",
+    "خطوات الاسعافات الاولية",
+)
+_RECOVERY_MARKERS = frozenset({"recuperation"})
+_ADULT_QUERY_TERMS = frozenset(
+    {
+        "homme",
+        "femme",
+        "adulte",
+        "adultes",
+        "adolescent",
+        "adolescents",
+        "monsieur",
+        "madame",
+        "رجل",
+        "امراة",
+        "بالغ",
+        "بالغين",
+    }
+)
+_PEDIATRIC_DOC_TERMS = frozenset(
+    {
+        "bebe",
+        "bebes",
+        "enfant",
+        "enfants",
+        "nourrisson",
+        "nourrissons",
+        "طفل",
+        "طفلة",
+        "اطفال",
+        "رضيع",
+        "رضيعة",
+    }
+)
+_ADULT_DOC_TERMS = frozenset(
+    {
+        "adulte",
+        "adultes",
+        "adolescent",
+        "adolescents",
+        "homme",
+        "femme",
+        "monsieur",
+        "madame",
+        "بالغ",
+        "بالغين",
+        "رجل",
+        "امراة",
+    }
+)
+_PRIMARY_ACTION_PHRASES: dict[EmergencyCategory, tuple[str, ...]] = {
+    EmergencyCategory.EXTERNAL_BLEEDING: ("pression directe", "الضغط المباشر"),
+    EmergencyCategory.BURN: ("refroidissez la brulure",),
+    EmergencyCategory.CHOKING: ("claques dans le dos", "compressions abdominales"),
+    EmergencyCategory.CARDIAC_ARREST: (
+        "compressions thoraciques",
+        "reanimation cardio-pulmonaire",
+    ),
+    EmergencyCategory.UNCONSCIOUSNESS: ("position laterale de securite",),
+    EmergencyCategory.STROKE: (
+        "accedez immediatement aux smu",
+        "الاتصال بالخدمات الطبية الطارئة على الفور",
+    ),
+}
+_CATEGORY_ANCHORS: dict[EmergencyCategory, tuple[str, ...]] = {
+    EmergencyCategory.EXTERNAL_BLEEDING: (
+        "pression directe",
+        "compression",
+        "hemorragie",
+        "saignement",
+        "garrot",
+        "plaie",
+        "secours",
+        "الضغط المباشر",
+        "الضغط على الجرح",
+        "النزف",
+        "الاسعافات",
+    ),
+    EmergencyCategory.BURN: (
+        "brulure",
+        "refroidir",
+        "refroidissez la brulure",
+        "eau courante",
+        "pansement",
+        "secours",
+    ),
+    EmergencyCategory.CHOKING: (
+        "etouffement",
+        "toux",
+        "claques",
+        "compressions",
+        "secours",
+    ),
+    EmergencyCategory.CARDIAC_ARREST: (
+        "rcp",
+        "reanimation",
+        "compressions",
+        "respiration",
+        "secours",
+    ),
+    EmergencyCategory.UNCONSCIOUSNESS: (
+        "inconscient",
+        "voies aeriennes",
+        "position laterale",
+        "respiration",
+        "secours",
+    ),
+    EmergencyCategory.STROKE: (
+        "avc",
+        "visage",
+        "bras",
+        "parole",
+        "secours",
+    ),
+}
 
 
 class QdrantUnavailableError(RuntimeError):
     """Qdrant could not be reached or answered unexpectedly."""
+
+
+def _normalize_for_matching(text: str) -> str:
+    normalized = unicodedata.normalize("NFKD", text.casefold())
+    without_marks = "".join(
+        character
+        for character in normalized
+        if not unicodedata.combining(character)
+    )
+    return re.sub(r"\s+", " ", without_marks).strip()
+
+
+def _tokens(text: str) -> set[str]:
+    return set(_TOKEN_RE.findall(_normalize_for_matching(text)))
+
+
+def _body_terms(tokens: set[str]) -> set[str]:
+    return {
+        term
+        for region_terms in _BODY_REGION_TERMS.values()
+        for term in region_terms
+        if term in tokens
+    }
+
+
+def _body_regions(tokens: set[str]) -> set[str]:
+    return {
+        region
+        for region, region_terms in _BODY_REGION_TERMS.items()
+        if tokens & region_terms
+    }
+
+
+def _has_step_section(text: str) -> bool:
+    for phrase in _STEP_SECTION_PHRASES:
+        index = text.find(phrase)
+        if index < 0:
+            continue
+        tail = text[index + len(phrase) :].strip()
+        if len(tail) >= 40 and re.search(r"\d", tail):
+            return True
+    return False
+
+
+def _rerank_results(
+    results: list[RetrievalResult], query_text: str | None
+) -> list[RetrievalResult]:
+    if not query_text or not results:
+        return results
+
+    query_tokens = _tokens(query_text)
+    query_body_terms = _body_terms(query_tokens)
+    query_body_regions = _body_regions(query_tokens)
+    query_content_tokens = {
+        token
+        for token in query_tokens
+        if token not in _STOPWORDS and len(token) > 2
+    }
+
+    ranked: list[tuple[float, int, RetrievalResult]] = []
+    for index, result in enumerate(results):
+        document = result.document
+        document_text = _normalize_for_matching(
+            f"{document.content} {document.source}"
+        )
+        document_tokens = _tokens(document_text)
+        document_body_terms = _body_terms(document_tokens)
+        document_body_regions = _body_regions(document_tokens)
+
+        adjustment = 0.0
+        if query_body_terms and document_body_terms:
+            if query_body_terms & document_body_terms:
+                adjustment += 0.08
+            else:
+                matching_regions = query_body_regions & document_body_regions
+                other_regions = document_body_regions - query_body_regions
+                if matching_regions and not other_regions:
+                    adjustment += 0.07
+                elif matching_regions:
+                    adjustment -= 0.06
+                else:
+                    adjustment -= 0.10
+
+        anchor_hits = sum(
+            1
+            for anchor in _CATEGORY_ANCHORS.get(document.scenario, ())
+            if anchor in document_text
+        )
+        adjustment += min(0.12, 0.04 * anchor_hits)
+
+        primary_hits = sum(
+            1
+            for phrase in _PRIMARY_ACTION_PHRASES.get(document.scenario, ())
+            if phrase in document_text
+        )
+        adjustment += min(0.20, 0.15 * primary_hits)
+
+        if _has_step_section(document_text):
+            adjustment += 0.25
+        elif document_tokens & _RECOVERY_MARKERS:
+            adjustment -= 0.10
+
+        if (
+            query_tokens & _ADULT_QUERY_TERMS
+            and document_tokens & _PEDIATRIC_DOC_TERMS
+            and not document_tokens & _ADULT_DOC_TERMS
+        ):
+            adjustment -= 0.20
+
+        educational_hits = len(document_tokens & _EDUCATIONAL_MARKERS)
+        adjustment -= min(0.18, 0.06 * educational_hits)
+        action_hits = len(document_tokens & _ACTION_TERMS)
+        adjustment += min(0.15, 0.03 * action_hits)
+
+        if query_content_tokens:
+            overlap = len(query_content_tokens & document_tokens) / len(
+                query_content_tokens
+            )
+            adjustment += 0.15 * overlap
+
+        ranked.append((result.score + adjustment, index, result))
+
+    ranked.sort(key=lambda item: (item[0], -item[1]), reverse=True)
+    return [result for _, _, result in ranked]
 
 
 class QdrantService:
@@ -163,10 +653,19 @@ class QdrantService:
         version: str,
         limit: int | None = None,
         score_threshold: float | None = None,
+        query_text: str | None = None,
     ) -> list[RetrievalResult]:
         """Search with mandatory scenario/language/version/approval filters.
 
         The category selected by the deterministic layer is never expanded.
+        When approved official-reference excerpts exist for the requested
+        scope, they take precedence over synthetic demonstration documents;
+        the demo corpus remains the fallback (for example for Darija).
+
+        When ``query_text`` is provided, candidates are reranked with a
+        deterministic lexical/body-region pass. This compensates for the
+        intentionally simple hash embeddings without changing the approved
+        filters or the stored vector score.
         """
         if scenario is EmergencyCategory.UNKNOWN or language is LanguageCode.UNKNOWN:
             return []
@@ -184,11 +683,14 @@ class QdrantService:
                 ),
                 models.FieldCondition(
                     key="status",
-                    match=models.MatchValue(value=DocumentStatus.APPROVED_DEMO.value),
+                    match=models.MatchAny(
+                        any=[status.value for status in APPROVED_STATUSES]
+                    ),
                 ),
             ]
         )
         search_limit = limit or self._settings.retrieval_limit
+        candidate_limit = max(search_limit * 20, 60)
         threshold = (
             score_threshold
             if score_threshold is not None
@@ -201,7 +703,7 @@ class QdrantService:
                     collection_name=self.collection_name,
                     query=query_vector,
                     query_filter=query_filter,
-                    limit=search_limit,
+                    limit=candidate_limit,
                     score_threshold=threshold if threshold > 0 else None,
                     with_payload=True,
                     with_vectors=False,
@@ -213,7 +715,7 @@ class QdrantService:
                         collection_name=self.collection_name,
                         query_vector=query_vector,
                         query_filter=query_filter,
-                        limit=search_limit,
+                        limit=candidate_limit,
                         score_threshold=threshold if threshold > 0 else None,
                         with_payload=True,
                         with_vectors=False,
@@ -233,7 +735,7 @@ class QdrantService:
                 )
                 continue
             if (
-                document.status is not DocumentStatus.APPROVED_DEMO
+                document.status not in APPROVED_STATUSES
                 or document.scenario is not scenario
                 or document.language is not language
                 or document.version != version
@@ -246,7 +748,23 @@ class QdrantService:
             results.append(
                 RetrievalResult(document=document, score=float(hit.score or 0.0))
             )
-        return results
+
+        references = [
+            result
+            for result in results
+            if result.document.status is DocumentStatus.APPROVED_REFERENCE
+        ]
+        selected = (
+            references
+            if references
+            else [
+                result
+                for result in results
+                if result.document.status is DocumentStatus.APPROVED_DEMO
+            ]
+        )
+        selected = _rerank_results(selected, query_text)
+        return selected[:search_limit]
 
     def list_documents(self) -> list[CorpusDocument]:
         try:

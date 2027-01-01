@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from app.models.enums import EmergencyCategory, LanguageCode
@@ -164,6 +165,73 @@ def detect_language_heuristic(message: str) -> LanguageCode:
     if re.search(r"[a-zA-ZÀ-ÿ]", stripped):
         return LanguageCode.UNKNOWN
     return LanguageCode.UNKNOWN
+
+
+_CARDIAC_UNRESPONSIVE_MARKERS = (
+    "ne repond pas",
+    "ne reagit pas",
+    "inconscient",
+    "inconsciente",
+    "effondre",
+    "evanoui",
+    "evanouie",
+    "perdu connaissance",
+    "perte de connaissance",
+    "لا يستجيب",
+    "لا تستجيب",
+    "فاقد الوعي",
+    "فقد الوعي",
+    "فقدت الوعي",
+    "غير واعي",
+    "مغشي عليه",
+    "انهار",
+    "منهار",
+    "ma kayjawebch",
+    "ma jawebch",
+    "maghchi 3lih",
+)
+_CARDIAC_BREATHING_MARKERS = (
+    "ne respire pas",
+    "ne respire plus",
+    "respiration anormale",
+    "respiration agonique",
+    "respire mal",
+    "gaspe",
+    "halete",
+    "aucune respiration",
+    "pas de respiration",
+    "لا يتنفس",
+    "لا تتنفس",
+    "تنفس غير طبيعي",
+    "يتنفس بشكل غير طبيعي",
+    "تتنفس بشكل غير طبيعي",
+    "انقطاع النفس",
+    "توقف التنفس",
+    "ma kaytnafesch",
+    "ma kaytenefesch",
+    "ma kaytnfesch",
+)
+
+
+def _normalize_for_markers(text: str) -> str:
+    normalized = unicodedata.normalize("NFKD", text.casefold())
+    without_marks = "".join(
+        character
+        for character in normalized
+        if not unicodedata.combining(character)
+    )
+    return re.sub(r"\s+", " ", without_marks).strip()
+
+
+def has_explicit_cardiac_arrest_indicators(message: str) -> bool:
+    normalized = _normalize_for_markers(message)
+    unresponsive = any(
+        marker in normalized for marker in _CARDIAC_UNRESPONSIVE_MARKERS
+    )
+    abnormal_breathing = any(
+        marker in normalized for marker in _CARDIAC_BREATHING_MARKERS
+    )
+    return unresponsive and abnormal_breathing
 
 
 _HEURISTIC_KEYWORDS: tuple[tuple[EmergencyCategory, tuple[str, ...]], ...] = (

@@ -24,7 +24,11 @@ export type ClassificationSource =
   | "HEURISTIC_FALLBACK"
   | "SECURITY_OVERRIDE";
 
-export type ResponseSource = "RETRIEVED_DEMO" | "CLARIFICATION" | "FALLBACK";
+export type ResponseSource =
+  | "RETRIEVED_DEMO"
+  | "RETRIEVED_REFERENCE"
+  | "CLARIFICATION"
+  | "FALLBACK";
 
 export type FallbackReason =
   | "OLLAMA_UNAVAILABLE"
@@ -73,7 +77,7 @@ export interface DemoDocument {
   scenario: EmergencyCategory;
   language: LanguageCode;
   version: string;
-  status: "APPROVED_DEMO" | "DRAFT" | "REJECTED";
+  status: "APPROVED_DEMO" | "APPROVED_REFERENCE" | "DRAFT" | "REJECTED";
   source: string;
   content: string;
   approved_at: string | null;
@@ -106,6 +110,7 @@ export interface HealthResponse {
   version: string;
   environment: string;
   services: Record<string, string>;
+  llm_provider?: string;
   ollama_model: string;
   collection: string;
   timestamp: string;
@@ -120,4 +125,21 @@ export interface ChatMessage {
   timestamp: string;
   kind: "welcome" | "user" | "assistant" | "notice";
   response?: MessageResponse;
+  isStreaming?: boolean;
+  interrupted?: boolean;
+}
+
+export interface ConversationRecord {
+  id: string;
+  session: SessionInfo | null;
+  title: string;
+  messages: ChatMessage[];
+  language: LanguageCode;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SourceSelection {
+  document: DemoDocument;
+  score: number | null;
 }

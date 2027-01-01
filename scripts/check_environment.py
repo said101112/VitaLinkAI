@@ -8,12 +8,16 @@ import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT / "backend"))
+_BACKEND_DIR = PROJECT_ROOT / "backend"
+if not (_BACKEND_DIR / "app").is_dir():
+    _BACKEND_DIR = PROJECT_ROOT
+sys.path.insert(0, str(_BACKEND_DIR))
 
 from app.config import get_settings  # noqa: E402
+from app.services.container import build_llm_service  # noqa: E402
 from app.services.corpus_service import CorpusService  # noqa: E402
 from app.services.embedding_service import EmbeddingService  # noqa: E402
-from app.services.ollama_service import OllamaService  # noqa: E402
+from app.services.llm_provider import LLMHealth  # noqa: E402
 from app.services.qdrant_service import QdrantService  # noqa: E402
 
 
@@ -22,7 +26,7 @@ def main() -> int:
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="Exit non-zero if Ollama/model or Qdrant are unavailable.",
+        help="Exit non-zero if the LLM provider/model or Qdrant are unavailable.",
     )
     parser.add_argument(
         "--load-embeddings",
@@ -49,9 +53,17 @@ def main() -> int:
 
     print("\n== Configuration ==")
     print(f"Environment      : {settings.environment}")
-    print(f"Ollama URL       : {settings.ollama_base_url}")
-    print(f"Ollama model     : {settings.ollama_model}")
-    print(f"Ollama alt model : {settings.ollama_alt_model}")
+    print(f"LLM provider     : {settings.llm_provider}")
+    print(f"LLM model        : {settings.effective_llm_model or '(not configured)'}")
+    if settings.llm_provider == "ollama":
+        print(f"Ollama URL       : {settings.ollama_base_url}")
+        print(f"Ollama alt model : {settings.ollama_alt_model}")
+    else:
+        print(f"LLM base URL     : {settings.effective_llm_base_url}")
+        print(
+            "API key          : "
+            + ("configured" if settings.effective_llm_api_key else "MISSING")
+        )
     print(f"Qdrant URL       : {settings.qdrant_url}")
     print(f"Collection       : {settings.qdrant_collection}")
     print(f"Embedding        : {settings.embedding_provider} / {settings.embedding_model}")
@@ -84,19 +96,32 @@ def main() -> int:
         )
         print("Embedding generation: SKIPPED (use --load-embeddings)")
 
-    print("\n== Ollama ==")
-    health = _check_ollama(settings)
-    if health:
-        print(f"Server at {settings.ollama_base_url}: available")
-        print(f"Model {settings.ollama_model!r}: {'available' if health else 'missing'}")
-        if health == "model_missing":
-            warnings.append(
-                f"Run: ollama pull {settings.ollama_model} "
-                f"(or configure OLLAMA_MODEL={settings.ollama_alt_model})"
-            )
+    print(f"\n== LLM ({settings.llm_provider}) ==")
+    health = _check_llm(settings)
+    if health.available:
+        target = (
+            settings.ollama_base_url
+            if settings.llm_provider == "ollama"
+            else settings.effective_llm_base_url
+        )
+        print(f"Provider at {target}: available")
+        print(
+            f"Model {settings.effective_llm_model!r}: "
+            f"{'available' if health.model_available else 'missing'}"
+        )
+        if not health.model_available:
+            if settings.llm_provider == "ollama":
+                warnings.append(
+                    f"Run: ollama pull {settings.effective_llm_model} "
+                    f"(or configure OLLAMA_MODEL={settings.ollama_alt_model})"
+                )
+            else:
+                warnings.append(health.detail or "Configured LLM_MODEL is not listed.")
     else:
+        print(f"Provider unavailable: {health.detail}")
         warnings.append(
-            "Ollama unavailable. The API will use the deterministic fallback."
+            f"LLM provider {settings.llm_provider!r} unavailable. "
+            "The API will use the deterministic fallback."
         )
 
     print("\n== Qdrant ==")
@@ -128,22 +153,19 @@ def main() -> int:
     return 0
 
 
-def _check_ollama(settings) -> str | None:
+def _check_llm(settings) -> LLMHealth:
     import asyncio
 
-    service = OllamaService(settings)
+    service = build_llm_service(settings)
 
     async def _run():
         try:
-            result = await service.check_health()
+            return await service.check_health()
         finally:
             try:
                 await service.close()
             except Exception:
                 pass
-        if not result.available:
-            return None
-        return "available" if result.model_available else "model_missing"
 
     return asyncio.run(_run())
 

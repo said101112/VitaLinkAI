@@ -25,6 +25,7 @@ export const CATEGORY_LABELS: Record<EmergencyCategory, string> = {
 
 export const SOURCE_LABELS: Record<ResponseSource, string> = {
   RETRIEVED_DEMO: "Document de démonstration approuvé",
+  RETRIEVED_REFERENCE: "Recommandations officielles",
   CLARIFICATION: "Clarification demandée",
   FALLBACK: "Repli de sécurité",
 };
@@ -37,7 +38,7 @@ export const FALLBACK_REASON_LABELS: Record<FallbackReason, string> = {
   UNKNOWN_CATEGORY: "Catégorie indéterminée",
   UNSUPPORTED_LANGUAGE: "Langue non déterminée",
   NO_APPROVED_DOCUMENT: "Aucun document approuvé correspondant",
-  QDRANT_UNAVAILABLE: "Corpus de démonstration indisponible",
+  QDRANT_UNAVAILABLE: "Corpus documentaire indisponible",
   PROMPT_INJECTION_SUSPECTED: "Consigne hostile ignorée",
   INTERNAL_ERROR: "Erreur interne",
 };

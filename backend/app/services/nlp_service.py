@@ -12,6 +12,7 @@ from app.core.security import (
     detect_language_heuristic,
     detect_prompt_injection,
     encode_untrusted_message,
+    has_explicit_cardiac_arrest_indicators,
     heuristic_hint,
 )
 from app.models.enums import (
@@ -22,11 +23,11 @@ from app.models.enums import (
     ObservationStatus,
 )
 from app.models.schemas import NLPClassification, Observation
-from app.services.ollama_service import (
-    OllamaModelNotFoundError,
-    OllamaResponseError,
-    OllamaService,
-    OllamaUnavailableError,
+from app.services.llm_provider import (
+    LLMClient,
+    LLMModelNotFoundError,
+    LLMResponseError,
+    LLMUnavailableError,
 )
 
 logger = logging.getLogger(__name__)
@@ -90,6 +91,9 @@ RULES:
    explicit in conversation_context. Never overwrite a KNOWN fact with an
    UNKNOWN placeholder or an invented value.
 9. Respond with the JSON object only. Do not use markdown fences.
+10. When the message explicitly reports an unresponsive, collapsed or unconscious
+    person with absent or abnormal breathing, classify as CARDIAC_ARREST, not
+    UNCONSCIOUSNESS or CHOKING.
 
 EXAMPLE 1
 Message: "Une personne saigne beaucoup au niveau du bras."
@@ -107,6 +111,10 @@ EXAMPLE 4 (short follow-up answer)
 Conversation context: previous_category=EXTERNAL_BLEEDING, awaiting_clarification=true, previous_observations=[{"field":"reported_symptom","value":"personne qui saigne","status":"KNOWN"}]
 Message: "bras"
 Output: {"category":"EXTERNAL_BLEEDING","language":"FR","confidence":0.9,"observations":[{"field":"bleeding_location","value":"bras","status":"KNOWN"}],"uncertainty":false,"clarification_required":false}
+
+EXAMPLE 5 (unresponsive with abnormal breathing)
+Message: "Un homme s'est effondré, il ne répond pas et ne respire pas normalement."
+Output: {"category":"CARDIAC_ARREST","language":"FR","confidence":0.93,"observations":[{"field":"reported_symptom","value":"homme effondré qui ne répond pas et ne respire pas normalement","status":"KNOWN"},{"field":"breathing_status","value":"ne respire pas normalement","status":"KNOWN"},{"field":"consciousness_status","value":"ne répond pas","status":"KNOWN"}],"uncertainty":false,"clarification_required":false}
 """
 
 
@@ -207,7 +215,7 @@ def extract_json_object(content: str) -> dict:
 
 
 class NLPService:
-    def __init__(self, ollama: OllamaService, settings=None) -> None:
+    def __init__(self, ollama: LLMClient, settings=None) -> None:
         self._ollama = ollama
         self._settings = settings
 
@@ -233,20 +241,20 @@ class NLPService:
                     CLASSIFICATION_SYSTEM_PROMPT,
                     build_user_prompt(message, preferred_language, context),
                 )
-            except (OllamaUnavailableError, OllamaModelNotFoundError) as exc:
-                logger.warning("ollama unavailable: %s", exc)
+            except (LLMUnavailableError, LLMModelNotFoundError) as exc:
+                logger.warning("llm unavailable: %s", exc)
                 return self._fallback_outcome(
                     message,
                     detected_language,
                     FallbackReason.OLLAMA_UNAVAILABLE,
                     context,
                 )
-            except OllamaResponseError as exc:
-                logger.warning("ollama response error: %s", exc)
+            except LLMResponseError as exc:
+                logger.warning("llm response error: %s", exc)
                 last_error = FallbackReason.MODEL_OUTPUT_INVALID
                 continue
             except Exception as exc:  # defensive: never crash the API
-                logger.exception("unexpected ollama failure: %s", type(exc).__name__)
+                logger.exception("unexpected llm failure: %s", type(exc).__name__)
                 return self._fallback_outcome(
                     message,
                     detected_language,
@@ -260,6 +268,27 @@ class NLPService:
                 classification = self._apply_context_language(
                     classification, detected_language, context
                 )
+                if (
+                    has_explicit_cardiac_arrest_indicators(message)
+                    and classification.category is not EmergencyCategory.CARDIAC_ARREST
+                ):
+                    logger.warning(
+                        "safety override: unresponsive with abnormal breathing "
+                        "classified as %s; forcing CARDIAC_ARREST",
+                        classification.category.value,
+                    )
+                    override = classification.model_copy(
+                        update={
+                            "category": EmergencyCategory.CARDIAC_ARREST,
+                            "confidence": max(classification.confidence, 0.9),
+                            "uncertainty": False,
+                            "clarification_required": False,
+                        }
+                    )
+                    return ClassificationOutcome(
+                        classification=override,
+                        source=ClassificationSource.SAFETY_OVERRIDE,
+                    )
                 return ClassificationOutcome(
                     classification=classification,
                     source=ClassificationSource.LLM,

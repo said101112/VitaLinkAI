@@ -39,6 +39,7 @@ async def search_documents(
             payload.language,
             version,
             payload.limit or container.settings.retrieval_limit,
+            query_text=query,
         )
     except Exception as exc:
         logger.warning("retrieval endpoint failed: %s", type(exc).__name__)

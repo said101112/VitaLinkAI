@@ -20,11 +20,12 @@ logger = logging.getLogger("app")
 request_logger = logging.getLogger("app.request")
 
 DESCRIPTION = """
-Local, safety-first prototype of an agentic first-aid assistance chatbot.
+Safety-first prototype of an agentic first-aid assistance chatbot.
 
 **Safety model**
-- The local LLM only extracts a strict JSON classification. It never generates
-  medical instructions, diagnoses, or treatments.
+- The LLM provider (local Ollama or OpenAI-compatible API) only extracts a
+  strict JSON classification. It never generates medical instructions,
+  diagnoses, or treatments.
 - All workflow transitions and corpus filters are deterministic Python rules.
 - Only documents marked `APPROVED_DEMO` in the demonstration corpus can be
   returned, and only for the exact scenario and language selected by the
@@ -50,9 +51,11 @@ def create_app(
         app.state.container = active_container
         await active_container.initialize()
         logger.info(
-            "application started environment=%s ollama_model=%s embedding_provider=%s",
+            "application started environment=%s llm_provider=%s llm_model=%s "
+            "embedding_provider=%s",
             settings.environment,
-            settings.ollama_model,
+            settings.llm_provider,
+            settings.effective_llm_model,
             settings.embedding_provider,
         )
         try:
