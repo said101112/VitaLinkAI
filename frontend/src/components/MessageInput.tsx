@@ -64,7 +64,7 @@ export function MessageInput({
           }
         }}
         onKeyDown={handleKeyDown}
-        placeholder="Décrivez les faits observés (français, arabe ou darija)…"
+        placeholder="Décrivez les faits observés (français, arabe, darija ou anglais)…"
         rows={2}
         maxLength={MAX_MESSAGE_LENGTH}
         disabled={disabled}

@@ -8,12 +8,16 @@ import {
 import { useChat, WELCOME_TEXT } from "../hooks/useChat";
 import type { MessageResponse, SessionInfo } from "../types";
 
-vi.mock("../services/api", () => ({
-  createSession: vi.fn(),
-  sendMessage: vi.fn(),
-  isSessionExpired: vi.fn(() => false),
-  friendlyErrorMessage: vi.fn(() => "Erreur conviviale de test."),
-}));
+vi.mock("../services/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../services/api")>();
+  return {
+    ...actual,
+    createSession: vi.fn(),
+    sendMessage: vi.fn(),
+    isSessionExpired: vi.fn(() => false),
+    friendlyErrorMessage: vi.fn(() => "Erreur conviviale de test."),
+  };
+});
 
 const mockedCreateSession = vi.mocked(createSession);
 const mockedSendMessage = vi.mocked(sendMessageRequest);

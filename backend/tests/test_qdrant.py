@@ -49,13 +49,13 @@ def _seed(embeddings, qdrant, corpus):
 def test_demo_corpus_loads_only_approved_documents(services):
     _, _, _, corpus = services
     load_result = corpus.load_documents()
-    assert len(load_result.documents) == 30
+    assert len(load_result.documents) == 40
     assert not load_result.issues
     assert all(
         doc.status is DocumentStatus.APPROVED_DEMO for doc in load_result.documents
     )
     languages = {doc.language for doc in load_result.documents}
-    assert languages == {LanguageCode.FR, LanguageCode.AR, LanguageCode.DARIJA}
+    assert languages == {LanguageCode.FR, LanguageCode.AR, LanguageCode.DARIJA, LanguageCode.EN}
     assert all(doc.source.startswith("https://www.redcross.org.uk/") for doc in load_result.documents)
     assert all(doc.version == "2.0" and doc.approved_at is None for doc in load_result.documents)
 
@@ -111,18 +111,18 @@ def test_indexing_and_duplicate_prevention(services):
     _, embeddings, qdrant, corpus = services
     load_result = corpus.load_documents()
     first = corpus.ingest(load_result.documents, embeddings, qdrant)
-    assert first.indexed == 30
+    assert first.indexed == 40
     assert first.skipped_duplicates == 0
-    assert len(qdrant.list_documents()) == 30
+    assert len(qdrant.list_documents()) == 40
 
     second = corpus.ingest(load_result.documents, embeddings, qdrant)
     assert second.indexed == 0
-    assert second.skipped_duplicates == 30
-    assert len(qdrant.list_documents()) == 30
+    assert second.skipped_duplicates == 40
+    assert len(qdrant.list_documents()) == 40
 
     forced = corpus.ingest(load_result.documents, embeddings, qdrant, force=True)
-    assert forced.indexed == 30
-    assert len(qdrant.list_documents()) == 30
+    assert forced.indexed == 40
+    assert len(qdrant.list_documents()) == 40
 
 
 def test_language_filter_prevents_cross_language_retrieval(services):

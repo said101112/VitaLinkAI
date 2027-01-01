@@ -2,7 +2,7 @@
 
 Prototype académique de chatbot agentique de premiers secours et
 d'assistance pré-hospitalière. L'interface accepte des messages en
-**français**, **arabe** et **darija**, puis affiche uniquement des documents
+**français**, **arabe**, **darija** et **anglais**, puis affiche uniquement des documents
 pédagogiques sourcés, autorisés uniquement pour la démonstration.
 
 > **Avertissement** : ce projet est un prototype de recherche. Il ne pose
@@ -300,7 +300,7 @@ Moteurs : `faster-whisper` (modèle `base` par défaut, CPU int8) et
 
 ## Corpus de démonstration
 
-`backend/app/data/demo_corpus/demo_corpus.jsonl` contient **30 fiches pédagogiques sourcées** (`DEMO-001` à `DEMO-030`) : 10 scénarios × 3 langues (FR, AR, DARIJA), version 2.0. Le statut `APPROVED_DEMO` signifie uniquement autorisé dans le prototype, jamais validé médicalement. Les sources sont dans les métadonnées des fiches.
+`backend/app/data/demo_corpus/demo_corpus.jsonl` contient **40 fiches pédagogiques sourcées** (`DEMO-001` à `DEMO-040`) : 10 scénarios × 4 langues (FR, AR, DARIJA, EN), version 2.0. Le statut `APPROVED_DEMO` signifie uniquement autorisé dans le prototype, jamais validé médicalement. Les sources sont dans les métadonnées des fiches.
 
 - Aucun protocole n’est présenté comme validé cliniquement.
 - Ingestion et validation : `python scripts/ingest_corpus.py`.

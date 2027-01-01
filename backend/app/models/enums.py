@@ -23,6 +23,7 @@ class LanguageCode(str, Enum):
     FR = "FR"
     AR = "AR"
     DARIJA = "DARIJA"
+    EN = "EN"
     UNKNOWN = "UNKNOWN"
 
 

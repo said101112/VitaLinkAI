@@ -10,6 +10,7 @@ export const LANGUAGE_LABELS: Record<LanguageCode, string> = {
   FR: "Français",
   AR: "العربية",
   DARIJA: "Darija",
+  EN: "English",
   UNKNOWN: "Automatique",
 };
 

@@ -169,13 +169,14 @@ describe("VoiceInput", () => {
   it.each([
     ["AR", AR_TEXT, "العربية"],
     ["DARIJA", DARIJA_TEXT, "Darija"],
+    ["EN", "A person is bleeding from their arm.", "English"],
   ] as const)(
     "gère un exemple fictif en %s",
     async (language, text, label) => {
       installMedia(() => Promise.resolve());
       const transcribe = vi.mocked(api.transcribeAudio)
         .mockResolvedValue(
-          transcription({ text, detected_language: "ar", suggested_language: language }),
+          transcription({ text, detected_language: language === "EN" ? "en" : "ar", suggested_language: language }),
         );
       const { onConfirm } = renderVoice({ language });
 

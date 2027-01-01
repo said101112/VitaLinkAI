@@ -79,7 +79,7 @@ async def voice_status(container: ContainerDep) -> VoiceStatusResponse:
             provider="faster-whisper",
             model=settings.whisper_model,
             loaded=container.stt.loaded,
-            languages=["fr", "ar"] if stt_available else [],
+            languages=["fr", "ar", "en"] if stt_available else [],
         ),
         tts=VoiceEngineStatus(
             enabled=settings.voice_tts_provider != "disabled",

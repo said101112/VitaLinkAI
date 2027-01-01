@@ -1,6 +1,12 @@
 import type { LanguageCode } from "../types";
 
-const SAMPLES: Record<"FR" | "AR" | "DARIJA", [string, string][]> = {
+const SAMPLES: Record<"FR" | "AR" | "DARIJA" | "EN", [string, string][]> = {
+  EN: [
+    ["Bleeding", "A person is bleeding heavily from their arm after a fall."],
+    ["Choking", "An adult is choking on food and cannot speak."],
+    ["Stroke signs", "Someone suddenly has trouble speaking and weakness in one arm."],
+    ["Burn", "A person burned their hand with boiling water."],
+  ],
   FR: [
     ["Saignement", "Une personne saigne beaucoup au niveau du bras après une chute."],
     ["Étouffement", "Un adulte s'étouffe en mangeant et ne peut plus parler."],

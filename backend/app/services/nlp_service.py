@@ -56,6 +56,7 @@ ALLOWED LANGUAGES (exactly one):
 - FR (French)
 - AR (Modern Standard Arabic)
 - DARIJA (Moroccan Darija, Latin or Arabic script)
+- EN (English)
 - UNKNOWN
 
 ALLOWED OBSERVATION FIELDS:

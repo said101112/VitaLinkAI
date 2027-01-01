@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 # model ("ar"), mostly in Arabic script. Code-switching with French is common.
 WHISPER_LANGUAGE_HINTS: dict[LanguageCode, str | None] = {
     LanguageCode.FR: "fr",
+    LanguageCode.EN: "en",
     LanguageCode.AR: "ar",
     LanguageCode.DARIJA: "ar",
     LanguageCode.UNKNOWN: None,
@@ -44,6 +45,7 @@ WHISPER_LANGUAGE_HINTS: dict[LanguageCode, str | None] = {
 # adding any content to the transcript.
 INITIAL_PROMPTS: dict[LanguageCode, str | None] = {
     LanguageCode.FR: "Description d'une situation d'urgence.",
+    LanguageCode.EN: "A description of an emergency situation.",
     LanguageCode.AR: "وصف حالة طارئة.",
     LanguageCode.DARIJA: "واحد الحالة ديال الطوارئ.",
     LanguageCode.UNKNOWN: None,
@@ -76,6 +78,8 @@ def map_detected_language(
     """
     if detected == "fr":
         return LanguageCode.FR
+    if detected == "en":
+        return LanguageCode.EN
     if detected == "ar":
         if requested is LanguageCode.DARIJA:
             return LanguageCode.DARIJA

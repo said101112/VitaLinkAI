@@ -1,4 +1,4 @@
-export type LanguageCode = "FR" | "AR" | "DARIJA" | "UNKNOWN";
+export type LanguageCode = "FR" | "AR" | "DARIJA" | "EN" | "UNKNOWN";
 
 export type EmergencyCategory =
   | "CARDIAC_ARREST"

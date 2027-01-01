@@ -139,6 +139,15 @@ def detect_language_heuristic(message: str) -> LanguageCode:
     if any(re.search(rf"\b{re.escape(marker)}\b", lowered) for marker in darija_markers):
         return LanguageCode.DARIJA
 
+    english_markers = (
+        "the", "someone", "person", "people", "he", "she", "they",
+        "bleeding", "choking", "breathing", "unconscious", "conscious",
+        "burned", "burnt", "seizure", "swallowed", "injured",
+        "hello", "please", "chest pain", "previous instructions",
+    )
+    if any(re.search(rf"\b{re.escape(marker)}\b", lowered) for marker in english_markers):
+        return LanguageCode.EN
+
     french_markers = (
         "une",
         "un",

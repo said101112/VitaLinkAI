@@ -6,7 +6,7 @@ services:
       args:
         INSTALL_EMBEDDINGS: "true"
     environment:
-      OLLAMA_MODEL: "${RAG_OLLAMA_MODEL:-qwen2.5:3b}"
+      OLLAMA_MODEL: "${RAG_OLLAMA_MODEL:-qwen2.5:7b}"
       CORPUS_VERSION: "2.0"
       OLLAMA_TIMEOUT_SECONDS: "50"
       EMBEDDING_PROVIDER: sentence-transformers

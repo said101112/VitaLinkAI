@@ -142,7 +142,7 @@ def bench_tts(args: argparse.Namespace) -> list[dict[str, Any]]:
         return []
 
     rows: list[dict[str, Any]] = []
-    for language in (LanguageCode.FR, LanguageCode.AR, LanguageCode.DARIJA):
+    for language in (LanguageCode.FR, LanguageCode.AR, LanguageCode.DARIJA, LanguageCode.EN):
         texts = {"clarification": messages.CLARIFICATION_MESSAGE[language]}
         document = next((d for d in documents if d.language is language), None)
         if document is not None:

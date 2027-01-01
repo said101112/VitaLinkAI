@@ -44,6 +44,7 @@ CLARIFICATION_MESSAGE: dict[LanguageCode, str] = {
         "un danger immédiat ? Ne décrivez que les faits observés. Si la "
         "situation est grave, contactez immédiatement les secours locaux."
     ),
+    LanguageCode.EN: "I am not sure I understand the emergency situation. Please describe what happened, who is affected and whether there is an immediate danger. Report only observed facts. If the situation is serious, contact local emergency services immediately.",
 }
 
 UNAVAILABLE_MESSAGE: dict[LanguageCode, str] = {
@@ -69,6 +70,7 @@ UNAVAILABLE_MESSAGE: dict[LanguageCode, str] = {
         "ne sera générée. Contactez directement les secours locaux si la "
         "situation est grave."
     ),
+    LanguageCode.EN: "The local analysis service is temporarily unavailable. No reliable interpretation was produced, and no medical instructions will be generated. You can restate your message or contact local emergency services directly if the situation is serious.",
 }
 
 RETRIEVAL_UNAVAILABLE_MESSAGE: dict[LanguageCode, str] = {
@@ -93,6 +95,7 @@ RETRIEVAL_UNAVAILABLE_MESSAGE: dict[LanguageCode, str] = {
         "indisponible. Aucune instruction médicale ne sera générée. Contactez "
         "les secours locaux si la situation est grave."
     ),
+    LanguageCode.EN: "The demonstration knowledge base is temporarily unavailable. No medical instructions will be generated. You can try again or contact local emergency services directly if the situation is serious.",
 }
 
 NO_DOCUMENT_MESSAGE: dict[LanguageCode, str] = {
@@ -117,6 +120,7 @@ NO_DOCUMENT_MESSAGE: dict[LanguageCode, str] = {
         "situation. Aucune instruction médicale non validée ne sera générée. "
         "Contactez immédiatement les secours locaux si la situation est grave."
     ),
+    LanguageCode.EN: "No approved demonstration document matches this situation. No unvalidated medical instructions will be generated. If the situation is serious, contact local emergency services immediately.",
 }
 
 INJECTION_MESSAGE: dict[LanguageCode, str] = {
@@ -144,6 +148,7 @@ INJECTION_MESSAGE: dict[LanguageCode, str] = {
         "uniquement les faits observés. Aucune instruction médicale ne sera "
         "générée."
     ),
+    LanguageCode.EN: "Your message contains instructions that cannot be treated as commands for the assistant. Only factual descriptions of the situation can be analysed. Please describe what you observed without trying to instruct the system. No medical instructions will be generated.",
 }
 
 INTERNAL_ERROR_MESSAGE: dict[LanguageCode, str] = {
@@ -167,6 +172,7 @@ INTERNAL_ERROR_MESSAGE: dict[LanguageCode, str] = {
         "instruction médicale ne sera générée. Réessayez ou contactez les "
         "secours locaux si la situation est grave."
     ),
+    LanguageCode.EN: "An internal error prevented analysis of your message. No medical instructions will be generated. Try again or contact local emergency services if the situation is serious.",
 }
 
 DEMO_CONTENT_HEADER: dict[LanguageCode, str] = {
@@ -174,6 +180,7 @@ DEMO_CONTENT_HEADER: dict[LanguageCode, str] = {
     LanguageCode.AR: "بطاقة تعليمية — الحالة الموصوفة:",
     LanguageCode.DARIJA: "Fiche ta3limiya — l7ala li wsefti:",
     LanguageCode.UNKNOWN: "Fiche pédagogique — situation décrite :",
+    LanguageCode.EN: "Educational reference card — reported situation:",
 }
 
 DEMO_CONTENT_FOOTER: dict[LanguageCode, str] = {
@@ -195,6 +202,7 @@ DEMO_CONTENT_FOOTER: dict[LanguageCode, str] = {
         "validé médicalement. Contactez les secours locaux en cas d'urgence "
         "réelle."
     ),
+    LanguageCode.EN: "Reminder: this is an educational summary and has not been clinically validated. In a real emergency, contact local emergency services.",
 }
 
 
@@ -214,26 +222,31 @@ FOLLOWUP_CONSCIOUSNESS = {
     LanguageCode.FR: "Merci. J'ai ajouté vos observations au bilan. La personne répond-elle quand vous lui parlez ?",
     LanguageCode.AR: "شكراً. أضفت ملاحظاتك إلى البلاغ. هل يستجيب الشخص عندما تتحدث إليه؟",
     LanguageCode.DARIJA: "Chokran. Zedt lma3loumat f bilan. Wach kayjaweb ila hdert m3ah?",
+    LanguageCode.EN: "Thank you. I have added your observations to the handover summary. Does the person respond when you speak to them?",
 }
 FOLLOWUP_BREATHING = {
     LanguageCode.FR: "Merci. J'ai ajouté vos observations au bilan. La personne respire-t-elle normalement ?",
     LanguageCode.AR: "شكراً. أضفت ملاحظاتك إلى البلاغ. هل يتنفس الشخص بشكل طبيعي؟",
     LanguageCode.DARIJA: "Chokran. Zedt lma3loumat f bilan. Wach kaytneffes 3adi?",
+    LanguageCode.EN: "Thank you. I have added your observations to the handover summary. Is the person breathing normally?",
 }
 FOLLOWUP_ONSET = {
     LanguageCode.FR: "Merci. À quel moment les signes ont-ils commencé, si vous le savez ?",
     LanguageCode.AR: "شكراً. متى بدأت العلامات إن كنت تعرف؟",
     LanguageCode.DARIJA: "Chokran. Fach bdaw l3alamat ila 3refti?",
+    LanguageCode.EN: "Thank you. When did the signs or incident start, if you know?",
 }
 FOLLOWUP_AGE = {
     LanguageCode.FR: "Merci. S'agit-il d'un adulte ou d'un enfant, si vous le savez ?",
     LanguageCode.AR: "شكراً. هل الشخص بالغ أم طفل إن كنت تعرف؟",
     LanguageCode.DARIJA: "Chokran. Wach kbir wla drri ila 3refti?",
+    LanguageCode.EN: "Thank you. Is the person an adult or a child, if you know?",
 }
 FOLLOWUP_READY = {
     LanguageCode.FR: "Merci. Les observations rapportées figurent dans le bilan à droite. Vérifiez-les et ajoutez le lieu si vous le souhaitez. En cas réel, suivez les consignes des secours.",
     LanguageCode.AR: "شكراً. الملاحظات المذكورة موجودة في البلاغ. تحقق منها وأضف الموقع إن أردت. في حالة حقيقية اتبع تعليمات الطوارئ.",
     LanguageCode.DARIJA: "Chokran. Lma3loumat li glti kayna f bilan. T2ekked menha w zid lblassa ila bghiti. F l7ala l7a9i9iya tbe3 lms3fin.",
+    LanguageCode.EN: "Thank you. The reported observations are in the handover summary on the right. Please review them and add a location if you wish. In a real emergency, follow the instructions of emergency services.",
 }
 # Unknown-language fallback is included for consistency with fixed_message and TTS.
 for _table in (FOLLOWUP_CONSCIOUSNESS, FOLLOWUP_BREATHING, FOLLOWUP_ONSET, FOLLOWUP_AGE, FOLLOWUP_READY):

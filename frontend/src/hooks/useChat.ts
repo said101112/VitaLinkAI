@@ -16,7 +16,7 @@ export const MAX_MESSAGE_LENGTH = 2000;
 
 export const WELCOME_TEXT =
   "Bienvenue dans ce prototype académique d'assistance pré-hospitalière. " +
-  "Décrivez uniquement les faits observés, en français, en arabe ou en darija. " +
+  "Décrivez uniquement les faits observés, en français, en arabe, en darija ou en anglais. " +
   "L'assistant analyse la situation localement et ne peut afficher que des " +
   "fiches pédagogiques sourcées. Il ne pose aucun diagnostic, ne " +
   "prescrit aucun traitement, ne remplace pas les secours et ne " +

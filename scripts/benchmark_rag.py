@@ -64,7 +64,7 @@ def evaluation_data(settings: Settings) -> tuple[list[CorpusDocument], list[Quer
             queries.append(Query(document_id, scenario, language, query))
     counts = Counter((q.scenario, q.language) for q in queries)
     expected = {(s, l) for s in (EmergencyCategory.CARDIAC_ARREST, EmergencyCategory.CHOKING, EmergencyCategory.EXTERNAL_BLEEDING, EmergencyCategory.BURN, EmergencyCategory.UNCONSCIOUSNESS, EmergencyCategory.STROKE)
-                for l in LanguageCode if l is not LanguageCode.UNKNOWN}
+                for l in (LanguageCode.FR, LanguageCode.AR, LanguageCode.DARIJA)}
     if set(counts) != expected or any(n < 2 for n in counts.values()):
         raise ValueError("Every scenario/language needs at least two relevant test documents.")
     if len({d.document_id for d in documents}) != len(documents):

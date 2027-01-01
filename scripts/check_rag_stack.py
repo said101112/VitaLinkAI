@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import statistics
 import time
 from pathlib import Path
 
@@ -77,14 +78,30 @@ def run_check(client: httpx.Client, expected_model: str, expected_collection: st
                             client.delete(f"sessions/{sid}")
                         except httpx.HTTPError:
                             pass  # sessions also expire at the configured TTL
-    return {"health": health, "health_passed": healthy, "cases": rows,
+    by_language = {}
+    for language in sorted({r["language"] for r in rows}):
+        group = [r for r in rows if r["language"] == language]
+        by_language[language] = {
+            "passed": sum(r["passed"] for r in group),
+            "correct_category": sum(r.get("actual_category") == r["expected_category"] for r in group),
+            "total": len(group),
+        }
+    latencies = [r["ms"] for r in rows if "ms" in r]
+    summary = {
+        "passed": sum(r["passed"] for r in rows),
+        "correct_category": sum(r.get("actual_category") == r["expected_category"] for r in rows),
+        "total": len(rows),
+        "median_latency_ms": round(statistics.median(latencies), 2) if latencies else None,
+        "by_language": by_language,
+    }
+    return {"health": health, "health_passed": healthy, "summary": summary, "cases": rows,
             "passed": healthy and bool(rows) and all(r["passed"] for r in rows)}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api-url", default="http://127.0.0.1:8000")
-    parser.add_argument("--model", default="qwen2.5:3b")
+    parser.add_argument("--model", default="qwen2.5:7b")
     parser.add_argument("--collection", default="emergency_demo_corpus_final_bge_m3")
     parser.add_argument("--version", default="2.0")
     parser.add_argument("--all-cases", action="store_true", help="Run all fictional scenario/language messages.")

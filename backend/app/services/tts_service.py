@@ -12,7 +12,7 @@ therefore only accepts:
 Any other text is refused with ``SPEECH_TEXT_NOT_ALLOWED``.
 
 Engines (all local, no network):
-- ``espeak``: espeak-ng binary, light (~10 MB), robotic but supports FR + AR.
+- ``espeak``: espeak-ng binary, light (~10 MB), robotic but supports FR + AR + EN.
 - ``piper``: piper-tts neural voices (.onnx), better quality, ~60 MB/voice.
 - ``disabled``: the interface stays text-only.
 """
@@ -58,7 +58,7 @@ def normalize_text(text: str) -> str:
 
 
 def voice_language(text: str, language: LanguageCode | None) -> str:
-    """Pick the engine language: "ar" or "fr".
+    """Pick the engine language: "ar", "fr", or "en".
 
     Darija in this corpus is written in Latin script (arabizi), which an
     Arabic voice cannot read; the French voice is the least-bad local option.
@@ -68,6 +68,8 @@ def voice_language(text: str, language: LanguageCode | None) -> str:
         return "ar"
     if language is LanguageCode.FR:
         return "fr"
+    if language is LanguageCode.EN:
+        return "en"
     return "ar" if _ARABIC_SCRIPT.search(text) else "fr"
 
 
@@ -167,9 +169,7 @@ class TextToSpeechService:
         if self.provider == "piper":
             if _import_piper_voice() is None:
                 return False
-            return self._piper_voice_path("fr").exists() or self._piper_voice_path(
-                "ar"
-            ).exists()
+            return any(self._piper_voice_path(lang).exists() for lang in ("fr", "ar", "en"))
         return False
 
     def supported_languages(self) -> list[str]:
@@ -177,9 +177,9 @@ class TextToSpeechService:
             return []
         if self.provider == "piper" and self._engine_override is None:
             return [
-                lang for lang in ("fr", "ar") if self._piper_voice_path(lang).exists()
+                lang for lang in ("fr", "ar", "en") if self._piper_voice_path(lang).exists()
             ]
-        return ["fr", "ar"]
+        return ["fr", "ar", "en"]
 
     # ----------------------------------------------------------------- engines
     def _espeak(self, text: str, lang: str) -> tuple[bytes, str]:
@@ -209,7 +209,8 @@ class TextToSpeechService:
         return completed.stdout, f"espeak-ng:{lang}"
 
     def _piper_voice_path(self, lang: str) -> Path:
-        name = self._settings.piper_voice_ar if lang == "ar" else self._settings.piper_voice_fr
+        name = {"ar": self._settings.piper_voice_ar, "fr": self._settings.piper_voice_fr,
+                "en": self._settings.piper_voice_en}[lang]
         return Path(self._settings.piper_voices_dir).expanduser() / f"{name}.onnx"
 
     def _piper(self, text: str, lang: str) -> tuple[bytes, str]:

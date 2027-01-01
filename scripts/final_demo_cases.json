@@ -28,5 +28,15 @@
   {"scenario":"POISONING","language":"DARIJA","cases":[["chreb produit dyal tn9iya","Wa7ed chreb produit dyal tn9iya b lghalat."]]},
   {"scenario":"CHEST_PAIN","language":"FR","cases":[["douleur thoracique persistante","Un adulte a une douleur persistante dans la poitrine mais il est conscient."]]},
   {"scenario":"CHEST_PAIN","language":"AR","cases":[["ألم صدر مستمر","شخص بالغ لديه ألم مستمر في الصدر وهو واعٍ."]]},
-  {"scenario":"CHEST_PAIN","language":"DARIJA","cases":[["wje3 f sder","Wa7ed 3andou wje3 f sder bzzaf walakin kayjaweb."]]}
+  {"scenario":"CHEST_PAIN","language":"DARIJA","cases":[["wje3 f sder","Wa7ed 3andou wje3 f sder bzzaf walakin kayjaweb."]]},
+  {"scenario":"CARDIAC_ARREST","language":"EN","cases":[["cardiac arrest","An adult is unresponsive and is not breathing normally."]]},
+  {"scenario":"CHOKING","language":"EN","cases":[["choking","A person is choking on food and cannot speak."]]},
+  {"scenario":"EXTERNAL_BLEEDING","language":"EN","cases":[["external bleeding","A person fell and is bleeding heavily from their arm."]]},
+  {"scenario":"BURN","language":"EN","cases":[["burn","An adult has burned their hand with boiling water."]]},
+  {"scenario":"UNCONSCIOUSNESS","language":"EN","cases":[["unconsciousness","A person is unconscious but breathing normally."]]},
+  {"scenario":"STROKE","language":"EN","cases":[["stroke","Someone suddenly has trouble speaking and weakness in one arm."]]},
+  {"scenario":"SEIZURE","language":"EN","cases":[["seizure","A person has involuntary convulsions and is not responding."]]},
+  {"scenario":"FRACTURE","language":"EN","cases":[["fracture","After a fall, someone's arm looks deformed and is very painful."]]},
+  {"scenario":"POISONING","language":"EN","cases":[["poisoning","An adult swallowed a cleaning product by mistake."]]},
+  {"scenario":"CHEST_PAIN","language":"EN","cases":[["chest pain","An adult has persistent chest pain but is conscious."]]}
 ]

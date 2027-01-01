@@ -325,7 +325,7 @@ def test_retrieval_endpoint_lists_only_approved_documents(seeded):
     response = client.get("/retrieval/documents")
     assert response.status_code == 200
     body = response.json()
-    assert body["count"] == 30
+    assert body["count"] == 40
     assert all(doc["status"] == "APPROVED_DEMO" for doc in body["documents"])
 
 

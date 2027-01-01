@@ -88,6 +88,7 @@ class Settings(BaseSettings):
     piper_voices_dir: str = str(PROJECT_DIR / "voices")
     piper_voice_fr: str = "fr_FR-siwis-medium"
     piper_voice_ar: str = "ar_JO-kareem-medium"
+    piper_voice_en: str = "en_US-lessac-medium"
     tts_max_chars: int = Field(default=4000, ge=1, le=20000)
     tts_timeout_seconds: float = Field(default=30.0, gt=0)
 

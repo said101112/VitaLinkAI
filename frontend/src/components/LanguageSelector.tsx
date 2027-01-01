@@ -1,7 +1,7 @@
 import type { LanguageCode } from "../types";
 import { LANGUAGE_LABELS } from "../utils/labels";
 
-const LANGUAGE_OPTIONS: LanguageCode[] = ["FR", "AR", "DARIJA", "UNKNOWN"];
+const LANGUAGE_OPTIONS: LanguageCode[] = ["FR", "AR", "DARIJA", "EN", "UNKNOWN"];
 
 interface LanguageSelectorProps {
   value: LanguageCode;

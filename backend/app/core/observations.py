@@ -83,17 +83,51 @@ def _explicit_french_statuses(message: str) -> dict[ObservationField, str]:
     return {field: value for field, value in found.items() if field not in ambiguous}
 
 
+_EN_SUBJECT = r"(?:(?:the person|the patient|the man|the woman|he|she|they)\s+)?"
+_EN_CONSCIOUSNESS = re.compile(_EN_SUBJECT + r"(?:(?:is|are)\s+)?(?P<value>conscious|unconscious|responsive|unresponsive|not responsive|not conscious|responds?(?: to (?:my|your|a) voice| normally)?|not responding|does not respond)")
+_EN_BREATHING = re.compile(_EN_SUBJECT + r"(?:(?:is|are)\s+)?(?P<value>breathing normally|breathing|not breathing normally|not breathing|breathing abnormally|breathes normally|does not breathe)")
+_EN_UNCERTAIN = re.compile(r"\b(?:if|maybe|perhaps|might|could|seems|not sure|i think|i don't know|previously|before|but)\b")
+
+
+def _match_english_status(value: str):
+    for field, pattern in ((CONSCIOUSNESS, _EN_CONSCIOUSNESS), (BREATHING, _EN_BREATHING)):
+        match = pattern.fullmatch(value.strip().strip(".,;!").lower())
+        if match:
+            return field, match
+    return None
+
+
+def _explicit_english_statuses(message: str) -> dict[ObservationField, str]:
+    if "?" in message or _EN_UNCERTAIN.search(message.lower().replace("’", "'")):
+        return {}
+    found = {}
+    ambiguous = set()
+    for clause in re.split(r"[,;.!\n]|\s+and\s+", message, flags=re.IGNORECASE):
+        clause = re.sub(r"^\s*(?:yes|no)\s+", "", clause, flags=re.IGNORECASE).strip()
+        mapped = _match_english_status(clause)
+        if mapped:
+            field, match = mapped
+            literal = clause[match.start("value"):match.end("value")]
+            if field in found and found[field].lower() != literal.lower():
+                ambiguous.add(field)
+            else:
+                found[field] = literal
+    return {k: v for k, v in found.items() if k not in ambiguous}
+
+
 def validate_reported_statuses(
     classification: NLPClassification, message: str
 ) -> NLPClassification:
-    if classification.language is not LanguageCode.FR:
+    if classification.language not in (LanguageCode.FR, LanguageCode.EN):
         return classification
+    match_status = _match_english_status if classification.language is LanguageCode.EN else _match_status
+    explicit_statuses = _explicit_english_statuses if classification.language is LanguageCode.EN else _explicit_french_statuses
 
     # Discard the unambiguously wrong field, even if no correction can be made.
     observations = []
     for observation in classification.observations:
         if observation.status is ObservationStatus.KNOWN and observation.field in VITAL_FIELDS:
-            mapped = _match_status(observation.value)
+            mapped = match_status(observation.value)
             if mapped and mapped[0] is not observation.field:
                 continue
         observations.append(observation)
@@ -102,7 +136,7 @@ def validate_reported_statuses(
     if (classification.category is not EmergencyCategory.UNKNOWN
             and not classification.uncertainty
             and not classification.clarification_required):
-        for field, value in _explicit_french_statuses(message).items():
+        for field, value in explicit_statuses(message).items():
             existing = next((o for o in observations if o.field is field
                              and o.status is ObservationStatus.KNOWN), None)
             if existing and _fold(existing.value) == _fold(value):

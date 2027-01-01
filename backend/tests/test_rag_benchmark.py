@@ -70,5 +70,5 @@ def test_stack_check_does_not_treat_fallback_as_real_inference():
     with httpx.Client(base_url="http://local/api/", transport=httpx.MockTransport(handler)) as client:
         data = check_rag_stack.run_check(client, "qwen2.5:3b", "eval")
     assert data["health_passed"]
-    assert len(data["cases"]) == 3
+    assert len(data["cases"]) == 4
     assert not data["passed"]

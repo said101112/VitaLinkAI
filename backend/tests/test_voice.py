@@ -140,6 +140,7 @@ def test_transcribe_returns_proposal_requiring_confirmation(voice_client):
     [
         ("AR", "ar", FICTITIOUS_TRANSCRIPTS["ar"], "ar", "AR"),
         ("DARIJA", "ar", FICTITIOUS_TRANSCRIPTS["darija"], "ar", "DARIJA"),
+        ("EN", "en", "A person is bleeding from their arm.", "en", "EN"),
         (None, "fr", FICTITIOUS_TRANSCRIPTS["fr"], None, "FR"),
     ],
 )
@@ -265,8 +266,8 @@ def test_map_detected_language():
     assert map_detected_language("fr", None) is LanguageCode.FR
     assert map_detected_language("ar", LanguageCode.AR) is LanguageCode.AR
     assert map_detected_language("ar", LanguageCode.DARIJA) is LanguageCode.DARIJA
-    assert map_detected_language("en", None) is LanguageCode.UNKNOWN
-    assert map_detected_language("en", LanguageCode.FR) is LanguageCode.FR
+    assert map_detected_language("en", None) is LanguageCode.EN
+    assert map_detected_language("en", LanguageCode.FR) is LanguageCode.EN
 
 
 # --------------------------------------------------------------------- TTS
@@ -350,13 +351,14 @@ def test_espeak_missing_binary_is_reported(build_client, make_settings):
 
 def test_allowlist_covers_all_fixed_messages_in_all_languages():
     allowed = build_allowlist([])
-    for language in (LanguageCode.FR, LanguageCode.AR, LanguageCode.DARIJA):
+    for language in (LanguageCode.FR, LanguageCode.AR, LanguageCode.DARIJA, LanguageCode.EN):
         assert " ".join(messages.CLARIFICATION_MESSAGE[language].split()) in allowed
         assert " ".join(messages.UNAVAILABLE_MESSAGE[language].split()) in allowed
 
 
 def test_voice_language_selection():
     assert voice_language("Bonjour", LanguageCode.FR) == "fr"
+    assert voice_language("Hello", LanguageCode.EN) == "en"
     assert voice_language("مرحبا", LanguageCode.AR) == "ar"
     assert voice_language("Ma fhemtsh mzyan", LanguageCode.DARIJA) == "fr"
     assert voice_language("ما فهمتش مزيان", LanguageCode.DARIJA) == "ar"
@@ -369,3 +371,13 @@ def test_voice_status(voice_client):
     assert body["stt"]["available"] is True
     assert body["tts"]["available"] is True
     assert body["max_audio_seconds"] == 60
+
+
+def test_synthesize_english_approved_card(voice_client):
+    client, container, engine = voice_client()
+    card = next(d for d in container.corpus.load_documents().documents if d.language is LanguageCode.EN)
+    text = f"{messages.DEMO_CONTENT_HEADER[LanguageCode.EN]}\n\n{card.content}\n\n{messages.DEMO_CONTENT_FOOTER[LanguageCode.EN]}"
+    response = client.post("/voice/synthesize", json={"text": text, "language": "EN"})
+    assert response.status_code == 200
+    assert engine.calls == [(text, "en")]
+    assert response.content[:4] == b"RIFF"

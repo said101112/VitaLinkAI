@@ -32,7 +32,7 @@ def test_create_session_with_preferred_language(seeded):
 
 def test_create_session_rejects_invalid_language(seeded):
     client, _ = seeded
-    response = client.post("/sessions", json={"preferred_language": "EN"})
+    response = client.post("/sessions", json={"preferred_language": "DE"})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
