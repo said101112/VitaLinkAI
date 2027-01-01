@@ -253,7 +253,7 @@ def test_retrieval_uses_validated_scenario_not_message_text(
     )
     client, _ = build_client(ollama=fake)
     response = _send(
-        client, "Une personne saigne énormément au bras.", "FR"
+        client, "Une personne a du mal à respirer.", "FR"
     )
     body = response.json()
     assert body["document"]["scenario"] == "CHOKING"
