@@ -1,7 +1,13 @@
 import type { LanguageCode } from "../types";
 import { LANGUAGE_LABELS } from "../utils/labels";
 
-const LANGUAGE_OPTIONS: LanguageCode[] = ["FR", "AR", "DARIJA", "EN", "UNKNOWN"];
+const LANGUAGE_OPTIONS: Array<{ value: LanguageCode; label: string }> = [
+  { value: "FR", label: "FR" },
+  { value: "AR", label: "AR" },
+  { value: "DARIJA", label: "Darija" },
+  { value: "EN", label: "EN" },
+  { value: "UNKNOWN", label: "Auto" },
+];
 
 interface LanguageSelectorProps {
   value: LanguageCode;
@@ -15,21 +21,33 @@ export function LanguageSelector({
   disabled = false,
 }: LanguageSelectorProps) {
   return (
-    <label className="language-selector">
+    <div
+      className="language-selector"
+      role="group"
+      aria-label="Langue préférée pour l'analyse"
+      title="Indice de langue. La langue réelle du message est détectée automatiquement."
+    >
       <span className="language-selector__label">Langue</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value as LanguageCode)}
-        disabled={disabled}
-        aria-label="Langue préférée pour l'analyse (la détection reste automatique)"
-        title="Indice de langue. La langue réelle du message est détectée automatiquement."
-      >
-        {LANGUAGE_OPTIONS.map((language) => (
-          <option key={language} value={language}>
-            {LANGUAGE_LABELS[language]}
-          </option>
-        ))}
-      </select>
-    </label>
+      <div className="language-selector__options">
+        {LANGUAGE_OPTIONS.map((option) => {
+          const pressed = value === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              className={`language-selector__option ${
+                pressed ? "language-selector__option--active" : ""
+              }`}
+              aria-pressed={pressed}
+              title={LANGUAGE_LABELS[option.value]}
+              onClick={() => onChange(option.value)}
+              disabled={disabled}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

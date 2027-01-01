@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import {
   createSession,
+  getSessionSummary,
   friendlyErrorMessage,
   isSessionExpired,
   sendMessage as sendMessageRequest,
@@ -13,6 +14,7 @@ vi.mock("../services/api", async (importOriginal) => {
   return {
     ...actual,
     createSession: vi.fn(),
+    getSessionSummary: vi.fn(),
     sendMessage: vi.fn(),
     isSessionExpired: vi.fn(() => false),
     friendlyErrorMessage: vi.fn(() => "Erreur conviviale de test."),
@@ -67,6 +69,8 @@ function response(overrides?: Partial<MessageResponse>): MessageResponse {
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
+  vi.mocked(getSessionSummary).mockReset();
   mockedCreateSession.mockReset();
   mockedSendMessage.mockReset();
   mockedIsSessionExpired.mockReset();
@@ -109,6 +113,7 @@ describe("useChat", () => {
       "session-1",
       "Ma main est brûlée.",
       "FR",
+      expect.any(AbortSignal),
     );
     const messages = result.current.messages;
     expect(messages).toHaveLength(3);
@@ -164,6 +169,7 @@ describe("useChat", () => {
       "session-2",
       "Situation à renvoyer.",
       "FR",
+      expect.any(AbortSignal),
     );
     expect(result.current.session?.session_id).toBe("session-2");
     expect(
@@ -209,5 +215,73 @@ describe("useChat", () => {
     expect(result.current.session?.session_id).toBe("session-2");
     expect(result.current.messages).toHaveLength(1);
     expect(result.current.messages[0].text).toBe(WELCOME_TEXT);
+  });
+});
+
+describe("Historique et relance sans double envoi", () => {
+  it("affiche la réponse entière sans annuler le traitement serveur", async () => {
+    mockedCreateSession.mockResolvedValue(session("session-1"));
+    mockedSendMessage.mockResolvedValue(response());
+    const { result } = renderHook(() => useChat());
+    await waitFor(() => expect(result.current.isInitializing).toBe(false));
+    await act(async () => { await result.current.sendMessage("Message fictif"); });
+    act(() => result.current.stopGeneration());
+    expect(result.current.messages[result.current.messages.length - 1]?.text).toBe(response().assistant_message);
+    expect(result.current.isStreaming).toBe(false);
+    expect(result.current.canRetry).toBe(false);
+    expect(mockedSendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("relance une erreur uniquement dans une nouvelle session", async () => {
+    mockedCreateSession.mockResolvedValueOnce(session("session-1")).mockResolvedValueOnce(session("session-2"));
+    mockedSendMessage.mockRejectedValueOnce(new Error("réponse perdue")).mockResolvedValueOnce(response({session_id: "session-2"}));
+    const { result } = renderHook(() => useChat());
+    await waitFor(() => expect(result.current.isInitializing).toBe(false));
+    await act(async () => { await result.current.sendMessage("Message fictif"); });
+    expect(result.current.readOnly).toBe(true);
+    expect(result.current.canRetry).toBe(true);
+    await act(async () => { await result.current.retryLast(); });
+    await waitFor(() => expect(mockedSendMessage).toHaveBeenCalledTimes(2));
+    expect(mockedSendMessage).toHaveBeenNthCalledWith(2, "session-2", "Message fictif", "FR", expect.any(AbortSignal));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    act(() => result.current.stopGeneration());
+    expect(result.current.messages.filter(m=>m.kind==="user")).toHaveLength(1);
+    expect(result.current.readOnly).toBe(false);
+  });
+
+  it("restaure une session vérifiée et refuse la reprise d’un historique expiré", async () => {
+    mockedCreateSession.mockResolvedValueOnce(session("session-1")).mockResolvedValueOnce(session("session-2")).mockResolvedValueOnce(session("session-3"));
+    mockedSendMessage.mockResolvedValue(response());
+    vi.mocked(getSessionSummary).mockResolvedValueOnce({ ...session("session-1"), message_count: 1, observations: [], last_category: "BURN", last_language: "FR" }).mockRejectedValueOnce(new Error("expired"));
+    const { result } = renderHook(() => useChat());
+    await waitFor(() => expect(result.current.isInitializing).toBe(false));
+    await act(async () => { await result.current.sendMessage("Message fictif"); });
+    act(() => result.current.stopGeneration());
+    await waitFor(() => expect(result.current.conversations).toHaveLength(1));
+    const historyId = result.current.conversations[0].id;
+    await act(async () => { await result.current.clearConversation(); });
+    await act(async () => { await result.current.selectConversation(historyId); });
+    expect(result.current.readOnly).toBe(false);
+    expect(result.current.session?.session_id).toBe("session-1");
+    await act(async () => { await result.current.clearConversation(); });
+    await act(async () => { await result.current.selectConversation(historyId); });
+    expect(result.current.readOnly).toBe(true);
+    expect(result.current.session).toBeNull();
+    await act(async () => { await result.current.sendMessage("Message à ne pas envoyer"); });
+    expect(mockedSendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("efface l'historique local et démarre une nouvelle session", async () => {
+    mockedCreateSession.mockResolvedValueOnce(session("session-1")).mockResolvedValueOnce(session("session-2"));
+    mockedSendMessage.mockResolvedValue(response());
+    const { result } = renderHook(() => useChat());
+    await waitFor(() => expect(result.current.isInitializing).toBe(false));
+    await act(async () => { await result.current.sendMessage("Message fictif"); });
+    act(() => result.current.stopGeneration());
+    await waitFor(() => expect(result.current.conversations).toHaveLength(1));
+    await act(async () => { await result.current.clearHistory(); });
+    expect(result.current.conversations).toHaveLength(0);
+    expect(localStorage.getItem("vitalink.conversations.v2")).toBeNull();
+    expect(result.current.session?.session_id).toBe("session-2");
   });
 });

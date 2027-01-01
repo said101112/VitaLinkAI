@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MessageBubble } from "../components/MessageBubble";
 import type { ChatMessage, MessageResponse } from "../types";
 
@@ -83,20 +83,22 @@ describe("MessageBubble", () => {
   });
 
   it("affiche le document approuvé, les badges et le disclaimer", () => {
-    render(<MessageBubble message={assistantMessage()} />);
+    const onOpenSource = vi.fn();
+    render(<MessageBubble message={assistantMessage()} onOpenSource={onOpenSource} />);
 
     expect(
       screen.getByText("Document de démonstration approuvé"),
     ).toBeInTheDocument();
     expect(screen.getByText("DEMO-007")).toBeInTheDocument();
-    expect(screen.getByText("APPROVED_DEMO")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Voir la source DEMO-007" }));
+    expect(onOpenSource).toHaveBeenCalledWith(expect.objectContaining({score: 0.87, document: expect.objectContaining({status: "APPROVED_DEMO"})}));
     expect(
       screen.getAllByText("Saignement externe").length,
     ).toBeGreaterThanOrEqual(2);
     expect(
       screen.getByText(/Aucune instruction médicale réelle/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Similarité indicative : 0.870/)).toBeInTheDocument();
+    expect(screen.getByText("Détails d'analyse")).toBeInTheDocument();
   });
 
   it("signale une consigne hostile ignorée", () => {

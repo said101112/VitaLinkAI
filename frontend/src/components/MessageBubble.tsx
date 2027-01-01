@@ -1,18 +1,21 @@
-import type { ChatMessage, DemoDocument, MessageResponse } from "../types";
-import {
-  CATEGORY_LABELS,
-  FALLBACK_REASON_LABELS,
-  LANGUAGE_LABELS,
-  SOURCE_LABELS,
-  STATE_LABELS,
-  confidenceLabel,
-} from "../utils/labels";
+import type { ChatMessage, SourceSelection, MessageResponse } from "../types";
+import { SOURCE_LABELS, CATEGORY_LABELS, LANGUAGE_LABELS, FALLBACK_REASON_LABELS, STATE_LABELS, confidenceLabel } from "../utils/labels";
 import { SpeakButton } from "./SpeakButton";
+import {
+  ChevronRightIcon,
+  FileTextIcon,
+  InfoIcon,
+  MedicalCrossIcon,
+} from "./Icons";
+import { MarkdownText } from "./MarkdownText";
+import { MessageActions } from "./MessageActions";
 
 interface MessageBubbleProps {
   message: ChatMessage;
-  /** Local TTS engine available (GET /voice/status). */
+  isLatestAssistant?: boolean;
   ttsAvailable?: boolean;
+  onRetry?: () => void;
+  onOpenSource?: (selection: SourceSelection) => void;
 }
 
 function formatTime(timestamp: string): string {
@@ -31,46 +34,6 @@ const CLASSIFICATION_SOURCE_LABELS: Record<string, string> = {
   HEURISTIC_FALLBACK: "Repli heuristique déterministe",
   SECURITY_OVERRIDE: "Contrôle de sécurité",
 };
-
-function DocumentCard({
-  document,
-  score,
-}: {
-  document: DemoDocument;
-  score: number | null;
-}) {
-  return (
-    <div className="document-card">
-      <div className="document-card__header">
-        <span className="document-card__id">{document.document_id}</span>
-        <span className="badge badge--approved">APPROVED_DEMO</span>
-      </div>
-      <dl className="document-card__meta">
-        <div>
-          <dt>Scénario</dt>
-          <dd>{CATEGORY_LABELS[document.scenario]}</dd>
-        </div>
-        <div>
-          <dt>Langue</dt>
-          <dd>{LANGUAGE_LABELS[document.language]}</dd>
-        </div>
-        <div>
-          <dt>Version</dt>
-          <dd>{document.version}</dd>
-        </div>
-      </dl>
-      <p className="document-card__source">Source : {document.source.startsWith("https://www.redcross.org.uk/") ? (
-        <a href={document.source} target="_blank" rel="noopener noreferrer">British Red Cross — fiche d'origine</a>
-      ) : document.source}</p>
-      {score !== null && (
-        <p className="document-card__score">
-          Similarité indicative : {score.toFixed(3)} — référence de recherche,
-          sans valeur médicale.
-        </p>
-      )}
-    </div>
-  );
-}
 
 function AssistantDetails({ response }: { response: MessageResponse }) {
   return (
@@ -137,11 +100,19 @@ function AssistantDetails({ response }: { response: MessageResponse }) {
   );
 }
 
-export function MessageBubble({ message, ttsAvailable = false }: MessageBubbleProps) {
+
+export function MessageBubble({
+  message,
+  isLatestAssistant = false,
+  ttsAvailable = false,
+  onRetry,
+  onOpenSource,
+}: MessageBubbleProps) {
   if (message.kind === "notice") {
     return (
       <div className="chat-notice" role="status">
-        {message.text}
+        <InfoIcon width={13} height={13} />
+        <span>{message.text}</span>
       </div>
     );
   }
@@ -149,76 +120,165 @@ export function MessageBubble({ message, ttsAvailable = false }: MessageBubblePr
   if (message.role === "user") {
     return (
       <article className="message message--user" dir="auto">
-        <p className="message__text">{message.text}</p>
-        <time className="message__time" dateTime={message.timestamp}>
-          {formatTime(message.timestamp)}
-        </time>
+        <div className="message__user-bubble">
+          <p className="message__user-text">{message.text}</p>
+        </div>
+        <div className="message__meta message__meta--user">
+          <MessageActions text={message.text} />
+          <time className="message__time" dateTime={message.timestamp}>
+            {formatTime(message.timestamp)}
+          </time>
+        </div>
       </article>
     );
   }
 
   const response = message.response;
+  const sourceClass = response
+    ? `message--${response.source_type.toLowerCase()}`
+    : "";
+  const flags: JSX.Element[] = [];
+
+  if (response?.source_type === "RETRIEVED_DEMO") {
+    flags.push(
+      <span key="reference" className="flag flag--ok">
+        {SOURCE_LABELS.RETRIEVED_DEMO}
+      </span>,
+    );
+  }
+  if (response?.source_type === "CLARIFICATION") {
+    flags.push(
+      <span key="clarification" className="flag flag--warning">
+        {SOURCE_LABELS.CLARIFICATION}
+      </span>,
+    );
+  }
+  if (response?.source_type === "FALLBACK") {
+    flags.push(
+      <span key="fallback" className="flag flag--warning">
+        {SOURCE_LABELS.FALLBACK}
+      </span>,
+    );
+  }
+  if (response?.uncertainty) {
+    flags.push(
+      <span key="uncertainty" className="flag flag--neutral">
+        Incertain
+      </span>,
+    );
+  }
+  if (response?.prompt_injection_suspected) {
+    flags.push(
+      <span key="injection" className="flag flag--danger">
+        Consigne hostile ignorée
+      </span>,
+    );
+  }
+  if (message.interrupted) {
+    flags.push(
+      <span key="interrupted" className="flag flag--neutral">
+        Réponse interrompue
+      </span>,
+    );
+  }
+
+  const document = response?.document ?? null;
+  const sourceSelection: SourceSelection | null = document
+    ? { document, score: response?.retrieval_score ?? null }
+    : null;
+  const displayText = message.text;
 
   return (
     <article
-      className={`message message--assistant ${
-        response ? `message--${response.source_type.toLowerCase()}` : ""
-      }`}
+      className={`message message--assistant ${sourceClass}`}
       aria-label="Réponse de l'assistant"
     >
       <div className="message__avatar" aria-hidden="true">
-        AP
+        <MedicalCrossIcon width={15} height={15} />
       </div>
-      <div className="message__body">
-        {response ? (
-          <>
-            <div className="message__badges">
-              <span
-                className={`badge badge--source badge--${response.source_type.toLowerCase()}`}
-              >
-                {SOURCE_LABELS[response.source_type]}
-              </span>
-              <span className="badge">
-                {CATEGORY_LABELS[response.classification.category]}
-              </span>
-              <span className="badge">{LANGUAGE_LABELS[response.language]}</span>
-              {response.uncertainty && (
-                <span className="badge badge--warning">Incertain</span>
-              )}
-              {response.prompt_injection_suspected && (
-                <span className="badge badge--danger">
-                  Consigne hostile ignorée
-                </span>
-              )}
-            </div>
-            <p className="message__text" dir="auto">
-              {message.text}
+
+      <div className="message__content">
+        <div className="message__body">
+          {flags.length > 0 && <div className="message__flags">{flags}</div>}
+
+          {!displayText && message.interrupted ? (
+            <p className="message__interrupted">
+              La réponse a été interrompue avant son affichage.
             </p>
-            {ttsAvailable && (
-              <SpeakButton text={message.text} language={response.language} />
-            )}
-            {response.heuristic_hint && (
-              <p className="message__hint">
-                <strong>Note :</strong> {response.heuristic_hint}
-              </p>
-            )}
-            {response.document && (
-              <DocumentCard
-                document={response.document}
-                score={response.retrieval_score}
-              />
-            )}
-            <AssistantDetails response={response} />
-            <p className="message__disclaimer">{response.disclaimer}</p>
-          </>
-        ) : (
-          <p className="message__text" dir="auto">
-            {message.text}
-          </p>
-        )}
-        <time className="message__time" dateTime={message.timestamp}>
-          {formatTime(message.timestamp)}
-        </time>
+          ) : (
+            <MarkdownText
+              text={displayText}
+              trailing={
+                message.isStreaming ? (
+                  <span className="stream-cursor" aria-hidden="true" />
+                ) : undefined
+              }
+            />
+          )}
+
+          {response && !message.isStreaming && (
+            <>
+              <div className="message__flags">
+                <span className="flag flag--neutral">{CATEGORY_LABELS[response.classification.category]}</span>
+                <span className="flag flag--neutral">{LANGUAGE_LABELS[response.language]}</span>
+              </div>
+              <AssistantDetails response={response} />
+              <p className="message__disclaimer">{response.disclaimer}</p>
+              {ttsAvailable && <SpeakButton text={response.assistant_message} language={response.language} />}
+            </>
+          )}
+
+          {response?.heuristic_hint && (
+            <p className="message__hint">
+              <strong>À noter :</strong> {response.heuristic_hint}
+            </p>
+          )}
+
+          {document && (
+            <div className="citations">
+              <span className="citations__label">
+                <FileTextIcon width={13} height={13} />
+                Source
+              </span>
+              <button
+                type="button"
+                className="citation-chip"
+                onClick={() => {
+                  if (sourceSelection) {
+                    onOpenSource?.(sourceSelection);
+                  }
+                }}
+                aria-label={`Voir la source ${document.document_id}`}
+                title="Ouvrir le document cité"
+              >
+                <span className="citation-chip__id">{document.document_id}</span>
+                <span className="citation-chip__meta">
+                  Document de démonstration
+                </span>
+                <ChevronRightIcon width={14} height={14} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="message__footer">
+          {!message.isStreaming && (
+            <MessageActions
+              text={displayText || response?.assistant_message || ""}
+              showRetry={Boolean(isLatestAssistant && onRetry)}
+              onRetry={onRetry}
+              showSources={Boolean(sourceSelection && onOpenSource)}
+              onOpenSource={
+                sourceSelection && onOpenSource
+                  ? () => onOpenSource(sourceSelection)
+                  : undefined
+              }
+            />
+          )}
+          <time className="message__time" dateTime={message.timestamp}>
+            {formatTime(message.timestamp)}
+          </time>
+        </div>
       </div>
     </article>
   );

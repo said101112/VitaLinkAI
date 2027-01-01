@@ -1,199 +1,264 @@
-import { DemoCases } from "./components/DemoCases";
-import { Handover } from "./components/Handover";
+import { useEffect, useState } from "react";
 import { ChatWindow } from "./components/ChatWindow";
+import { DiagnosticsDrawer } from "./components/DiagnosticsDrawer";
 import { EmergencyBanner } from "./components/EmergencyBanner";
-import { LanguageSelector } from "./components/LanguageSelector";
+import { HandoverDrawer } from "./components/HandoverDrawer";
+import { VoiceInput } from "./components/VoiceInput";
+import { useVoiceStatus } from "./hooks/useVoiceStatus";
+import { InfoIcon } from "./components/Icons";
+import { LimitsDialog } from "./components/LimitsDialog";
 import { MessageInput } from "./components/MessageInput";
-import { StatusIndicator } from "./components/StatusIndicator";
+import { Sidebar } from "./components/Sidebar";
+import { SourcePanel } from "./components/SourcePanel";
+import { Topbar } from "./components/Topbar";
 import { useChat } from "./hooks/useChat";
 import { useHealth } from "./hooks/useHealth";
-import { useVoiceStatus } from "./hooks/useVoiceStatus";
-import { VoiceInput } from "./components/VoiceInput";
-import { SERVICE_STATUS_LABELS } from "./utils/labels";
+import type { SourceSelection } from "./types";
 
-const SERVICE_NAMES: Record<string, string> = {
-  api: "API FastAPI",
-  ollama: "Analyse locale (Ollama)",
-  qdrant: "Corpus de démonstration (Qdrant)",
-};
+const SIDEBAR_STORAGE_KEY = "vitalink.sidebar.v1";
+const MOBILE_BREAKPOINT = 900;
 
-function formatSessionLabel(sessionId: string | undefined): string {
-  if (!sessionId) {
-    return "Session en cours d'initialisation";
+function getInitialSidebarOpen(): boolean {
+  if (typeof window === "undefined") {
+    return true;
   }
-  return `Session ${sessionId.slice(0, 8)}`;
+  try {
+    const stored = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (stored === "open") {
+      return true;
+    }
+    if (stored === "closed") {
+      return false;
+    }
+  } catch {
+    // Storage can be unavailable; fall back to viewport size.
+  }
+  return window.innerWidth > MOBILE_BREAKPOINT;
+}
+
+function isMobileViewport(): boolean {
+  return typeof window !== "undefined" && window.innerWidth <= MOBILE_BREAKPOINT;
 }
 
 export default function App() {
   const chat = useChat();
   const healthState = useHealth();
   const voice = useVoiceStatus();
-  const busy = chat.isLoading || chat.isInitializing;
 
-  const services = healthState.health?.services ?? {
-    api: "unknown",
-    ollama: "unknown",
-    qdrant: "unknown",
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(getInitialSidebarOpen);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [limitsOpen, setLimitsOpen] = useState(false);
+  const [handoverOpen, setHandoverOpen] = useState(false);
+  const [sourceSelection, setSourceSelection] =
+    useState<SourceSelection | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        SIDEBAR_STORAGE_KEY,
+        sidebarOpen ? "open" : "closed",
+      );
+    } catch {
+      // Sidebar state persistence is optional.
+    }
+  }, [sidebarOpen]);
+
+  const busy = chat.isGenerating || chat.isInitializing;
+  const activeRecord = chat.conversations.find(
+    (conversation) => conversation.id === chat.activeConversationId,
+  );
+  const conversationTitle = activeRecord?.title ?? "Nouvelle conversation";
+  const degraded = healthState.health?.status === "degraded";
+  const messageCount = chat.messages.filter(
+    (message) => message.kind !== "welcome",
+  ).length;
+
+  const closeSidebarOnMobile = () => {
+    if (isMobileViewport()) {
+      setSidebarOpen(false);
+    }
+  };
+
+  const openDiagnostics = () => {
+    setHandoverOpen(false);
+    setSourceSelection(null);
+    setLimitsOpen(false);
+    setDiagnosticsOpen(true);
+  };
+
+  const openLimits = () => {
+    setHandoverOpen(false);
+    setSourceSelection(null);
+    setDiagnosticsOpen(false);
+    setLimitsOpen(true);
+  };
+
+  const openSource = (selection: SourceSelection) => {
+    setHandoverOpen(false);
+    setDiagnosticsOpen(false);
+    setLimitsOpen(false);
+    setSourceSelection(selection);
+  };
+
+  const openHandover = () => {
+    setLimitsOpen(false);
+    setDiagnosticsOpen(false);
+    setSourceSelection(null);
+    setHandoverOpen(true);
+  };
+
+  const handleNewConversation = async () => {
+    if (busy) {
+      return;
+    }
+    setSourceSelection(null);
+    setHandoverOpen(false);
+    await chat.clearConversation();
+    closeSidebarOnMobile();
+  };
+
+  const handleSelectConversation = async (id: string) => {
+    if (busy) {
+      return;
+    }
+    setSourceSelection(null);
+    setHandoverOpen(false);
+    await chat.selectConversation(id);
+    closeSidebarOnMobile();
   };
 
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell ${
+        sidebarOpen ? "app-shell--sidebar-open" : "app-shell--sidebar-closed"
+      }`}
+    >
       <a className="skip-link" href="#conversation">
         Aller à la conversation
       </a>
 
-      <header className="app-header">
-        <div className="brand">
-          <div className="brand__mark" aria-hidden="true">
-            AP
+      <Sidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onNewConversation={() => void handleNewConversation()}
+        conversations={chat.conversations}
+        activeConversationId={chat.activeConversationId}
+        onSelectConversation={(id) => void handleSelectConversation(id)}
+        onClearHistory={() => { setHandoverOpen(false); setSourceSelection(null); void chat.clearHistory(); }}
+        preferredLanguage={chat.preferredLanguage}
+        onLanguageChange={chat.setPreferredLanguage}
+        busy={busy}
+      />
+
+      {sidebarOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Fermer la navigation"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      <div className="workspace">
+        <Topbar
+          title={conversationTitle}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen((previous) => !previous)}
+          health={healthState.health}
+          error={healthState.error}
+          isChecking={healthState.isChecking}
+          onOpenDiagnostics={openDiagnostics}
+          onOpenHandover={openHandover}
+        />
+
+        <EmergencyBanner onOpenLimits={openLimits} />
+
+        <main className="chat-stage" id="conversation">
+          <div className="chat-column">
+            {degraded && (
+              <div className="system-notice" role="status">
+                <InfoIcon width={15} height={15} />
+                <span>
+                  Mode dégradé : certaines fonctions se replient de façon
+                  sécurisée.
+                </span>
+                <button type="button" onClick={openDiagnostics}>
+                  Détails
+                </button>
+              </div>
+            )}
+
+            {chat.readOnly && (
+              <div className="system-notice" role="status">
+                <InfoIcon width={15} height={15} />
+                <span>Historique en lecture seule : la session n’est plus confirmée. Démarrez une nouvelle conversation.</span>
+                <button type="button" disabled={busy} onClick={() => void handleNewConversation()}>Nouvelle session</button>
+              </div>
+            )}
+            <ChatWindow
+              messages={chat.messages}
+              isLoading={chat.isLoading}
+              isInitializing={chat.isInitializing}
+              error={chat.error}
+              canRetry={chat.canRetry}
+              onDismissError={chat.dismissError}
+              onRetry={() => void chat.retryLast()}
+              onSendSuggestion={(text) => void chat.sendMessage(text)}
+              language={chat.preferredLanguage}
+              ttsAvailable={voice.ttsAvailable}
+              readOnly={chat.readOnly}
+              onOpenSource={openSource}
+            />
+
+            <MessageInput
+              onSend={(text) => void chat.sendMessage(text)}
+              key={chat.activeConversationId}
+              onStop={chat.isStreaming ? chat.stopGeneration : undefined}
+              disabled={chat.isInitializing || chat.readOnly}
+              isSending={chat.isGenerating}
+              voiceControl={
+                <VoiceInput
+                  key={chat.activeConversationId}
+                  language={chat.preferredLanguage}
+                  available={voice.sttAvailable}
+                  disabled={busy || chat.readOnly}
+                  maxSeconds={voice.status?.max_audio_seconds ?? 60}
+                  onConfirm={(text) => void chat.sendMessage(text)}
+                  onFallbackToText={() => document.getElementById("message-field")?.focus()}
+                />
+              }
+            />
           </div>
-          <div className="brand__text">
-            <p className="brand__eyebrow">Prototype académique · Démonstration finale</p>
-            <h1>VitaLinkAI</h1>
-            <p className="brand__subtitle">
-              Chatbot agentique de premiers secours et d'assistance
-              pré-hospitalière
-            </p>
-          </div>
-        </div>
+        </main>
+      </div>
 
-        <div className="app-header__controls">
-          <StatusIndicator
-            health={healthState.health}
-            error={healthState.error}
-            isChecking={healthState.isChecking}
-            onRefresh={() => void healthState.refresh()}
-          />
-          <LanguageSelector
-            value={chat.preferredLanguage}
-            onChange={chat.setPreferredLanguage}
-            disabled={chat.isLoading}
-          />
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={() => void chat.clearConversation()}
-            disabled={busy}
-            title="Ouvre une nouvelle session et efface la conversation affichée"
-          >
-            Nouvelle conversation
-          </button>
-        </div>
-      </header>
+      <HandoverDrawer
+        key={chat.activeConversationId}
+        open={handoverOpen}
+        onClose={() => setHandoverOpen(false)}
+        sessionId={chat.readOnly ? "" : (chat.session?.session_id ?? "")}
+        busy={busy}
+      />
 
-      <EmergencyBanner />
+      <SourcePanel
+        selection={sourceSelection}
+        onClose={() => setSourceSelection(null)}
+      />
 
-      <main className="app-main">
-        <section
-          className="chat-panel"
-          id="conversation"
-          aria-label="Conversation avec l'assistant"
-        >
-          <div className="chat-panel__heading">
-            <div>
-              <h2>Conversation</h2>
-              <p>
-                {formatSessionLabel(chat.session?.session_id)} · la langue du
-                message est détectée automatiquement
-              </p>
-            </div>
-            <span className="chat-panel__badge">Analyse locale</span>
-          </div>
+      <DiagnosticsDrawer
+        open={diagnosticsOpen}
+        onClose={() => setDiagnosticsOpen(false)}
+        health={healthState.health}
+        error={healthState.error}
+        isChecking={healthState.isChecking}
+        onRefresh={() => void healthState.refresh()}
+        sessionId={chat.session?.session_id ?? null}
+        messageCount={messageCount}
+        lastLatencyMs={chat.lastLatencyMs}
+        voiceStatus={voice.status}
+      />
 
-          <ChatWindow
-            messages={chat.messages}
-            isLoading={chat.isLoading}
-            isInitializing={chat.isInitializing}
-            error={chat.error}
-            onDismissError={chat.dismissError}
-            ttsAvailable={voice.ttsAvailable}
-          />
-
-          <VoiceInput
-            language={chat.preferredLanguage}
-            available={voice.sttAvailable}
-            disabled={busy}
-            maxSeconds={voice.status?.max_audio_seconds ?? 60}
-            onConfirm={(text) => void chat.sendMessage(text)}
-            onFallbackToText={() =>
-              document.getElementById("message-field")?.focus()
-            }
-          />
-
-          <MessageInput
-            onSend={(text) => void chat.sendMessage(text)}
-            disabled={busy}
-            isSending={chat.isLoading}
-          />
-        </section>
-
-        <aside className="info-panel" aria-label="Bilan et informations sur le prototype">
-          <DemoCases language={chat.preferredLanguage} busy={busy} onSend={(text) => void chat.sendMessage(text)} />
-          <Handover
-            key={chat.session?.session_id}
-            sessionId={chat.session?.session_id ?? ""}
-            busy={busy}
-          />
-          <section className="info-card">
-            <h2>Périmètre du prototype</h2>
-            <ul>
-              <li>
-                Le modèle local <strong>interprète</strong> uniquement le
-                message et renvoie un JSON strict.
-              </li>
-              <li>
-                Les décisions et les filtres documentaires sont{" "}
-                <strong>déterministes</strong>, jamais décidés par le modèle.
-              </li>
-              <li>
-                Seules des fiches pédagogiques sourcées{" "}
-                <strong>APPROVED_DEMO</strong> du même scénario et de la même
-                langue peuvent être affichés.
-              </li>
-            </ul>
-          </section>
-
-          <section className="info-card">
-            <h2>État des services</h2>
-            <ul className="service-list">
-              {Object.entries(services).map(([name, status]) => (
-                <li key={name} className="service-row">
-                  <span className="service-row__name">
-                    {SERVICE_NAMES[name] ?? name}
-                  </span>
-                  <span
-                    className={`service-row__value service-row__value--${status}`}
-                  >
-                    {SERVICE_STATUS_LABELS[status] ?? status}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="info-card__note">
-              Si Ollama ou Qdrant sont indisponibles, l'API reste active et
-              renvoie un repli sécurisé. Aucun contenu médical n'est inventé.
-            </p>
-          </section>
-
-          <section className="info-card info-card--muted">
-            <h2>Ce que l'assistant ne fait pas</h2>
-            <ul>
-              <li>Pas de diagnostic et pas de pronostic.</li>
-              <li>Pas de prescription ni de posologie.</li>
-              <li>Pas d'instructions de premiers secours inventées.</li>
-              <li>Pas d'appel automatique aux services d'urgence.</li>
-            </ul>
-          </section>
-        </aside>
-      </main>
-
-      <footer className="app-footer">
-        <p>
-          Prototype académique — non validé médicalement. Le contenu affiché
-          provient de fiches pédagogiques sourcées, sans validation clinique.
-        </p>
-        <p>Version finale · FastAPI · React · Qdrant · Ollama</p>
-      </footer>
+      <LimitsDialog open={limitsOpen} onClose={() => setLimitsOpen(false)} />
     </div>
   );
 }

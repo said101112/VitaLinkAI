@@ -125,6 +125,7 @@ export async function sendMessage(
   sessionId: string,
   content: string,
   preferredLanguage?: LanguageCode,
+  signal?: AbortSignal,
 ): Promise<MessageResponse> {
   try {
     const payload: { content: string; preferred_language?: LanguageCode } = {
@@ -136,9 +137,11 @@ export async function sendMessage(
     const response = await apiClient.post<MessageResponse>(
       `/sessions/${sessionId}/messages`,
       payload,
+      { signal },
     );
     return response.data;
   } catch (error) {
+    if (axios.isCancel(error)) throw error;
     throw normalizeError(error);
   }
 }

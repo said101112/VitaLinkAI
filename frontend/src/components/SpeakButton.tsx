@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { friendlyVoiceErrorMessage, synthesizeSpeech } from "../services/api";
+import { VolumeIcon, StopIcon } from "./Icons";
 import type { LanguageCode } from "../types";
 
 interface SpeakButtonProps {
@@ -17,6 +18,7 @@ type SpeakState = "idle" | "loading" | "playing" | "error";
 export function SpeakButton({ text, language }: SpeakButtonProps) {
   const [state, setState] = useState<SpeakState>("idle");
   const [info, setInfo] = useState<string | null>(null);
+  const generationRef = useRef(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const urlRef = useRef<string | null>(null);
 
@@ -29,18 +31,21 @@ export function SpeakButton({ text, language }: SpeakButtonProps) {
     }
   };
 
-  useEffect(() => cleanup, []);
+  useEffect(() => () => { generationRef.current++; cleanup(); }, []);
 
   const play = async () => {
     if (state === "playing" || state === "loading") {
+      generationRef.current++;
       cleanup();
       setState("idle");
       return;
     }
+    const generation = ++generationRef.current;
     setState("loading");
     setInfo(null);
     try {
       const result = await synthesizeSpeech(text, language);
+      if (generation !== generationRef.current) return;
       cleanup();
       const url = URL.createObjectURL(result.audio);
       urlRef.current = url;
@@ -63,6 +68,7 @@ export function SpeakButton({ text, language }: SpeakButtonProps) {
       setState("playing");
       await audio.play();
     } catch (caught) {
+      if (generation !== generationRef.current) return;
       cleanup();
       setState("error");
       setInfo(friendlyVoiceErrorMessage(caught));
@@ -85,7 +91,7 @@ export function SpeakButton({ text, language }: SpeakButtonProps) {
         aria-pressed={state === "playing"}
         title="Lire cette réponse fixe avec la synthèse vocale locale"
       >
-        <span aria-hidden="true">{state === "playing" ? "■" : "🔊"}</span>
+        {state === "playing" ? <StopIcon width={14} height={14} /> : <VolumeIcon width={14} height={14} />}
         {label}
       </button>
       {info && (

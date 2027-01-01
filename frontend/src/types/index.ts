@@ -124,6 +124,8 @@ export interface ChatMessage {
   timestamp: string;
   kind: "welcome" | "user" | "assistant" | "notice";
   response?: MessageResponse;
+  isStreaming?: boolean;
+  interrupted?: boolean;
 }
 
 export interface TranscriptSegment {
@@ -171,4 +173,20 @@ export interface SynthesisResult {
   latencyMs: number | null;
   roundTripMs: number;
   voice: string | null;
+}
+
+/** Browser-only history; live clinical observations remain server-session scoped. */
+export interface ConversationRecord {
+  id: string;
+  session: SessionInfo | null;
+  title: string;
+  messages: ChatMessage[];
+  language: LanguageCode;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SourceSelection {
+  document: DemoDocument;
+  score: number | null;
 }

@@ -3,6 +3,7 @@ import { MAX_MESSAGE_LENGTH } from "../hooks/useChat";
 import { useVoiceRecorder, type RecordedAudio } from "../hooks/useVoiceRecorder";
 import { friendlyVoiceErrorMessage, transcribeAudio } from "../services/api";
 import type { LanguageCode, TranscriptionResponse } from "../types";
+import { MicrophoneIcon } from "./Icons";
 import { LANGUAGE_LABELS } from "../utils/labels";
 
 interface VoiceInputProps {
@@ -226,7 +227,7 @@ export function VoiceInput({
                 : "Reconnaissance vocale locale indisponible"
             }
           >
-            <span aria-hidden="true">🎙</span>
+            <MicrophoneIcon width={15} height={15} />
             {recorder.status === "requesting"
               ? "Autorisation du micro…"
               : isTranscribing
