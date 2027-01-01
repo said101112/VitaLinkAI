@@ -91,7 +91,7 @@ def create_app(
 
     @app.middleware("http")
     async def _request_logging(request: Request, call_next):
-        request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+        request_id = str(uuid.uuid4())
         started = time.perf_counter()
         try:
             response = await call_next(request)
@@ -102,7 +102,7 @@ def create_app(
                 extra={
                     "request_id": request_id,
                     "method": request.method,
-                    "path": request.url.path,
+                    "path": getattr(request.scope.get("route"), "path", "/"),
                     "status_code": 500,
                     "duration_ms": duration_ms,
                 },
@@ -115,7 +115,7 @@ def create_app(
             extra={
                 "request_id": request_id,
                 "method": request.method,
-                "path": request.url.path,
+                "path": getattr(request.scope.get("route"), "path", "/"),
                 "status_code": response.status_code,
                 "duration_ms": duration_ms,
             },

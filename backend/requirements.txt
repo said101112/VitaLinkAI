@@ -9,3 +9,5 @@ qdrant-client>=1.12,<2
 langgraph>=0.2.60,<2
 pytest>=8,<10
 pytest-asyncio>=0.24,<2
+
+presidio-analyzer>=2.2.360,<3

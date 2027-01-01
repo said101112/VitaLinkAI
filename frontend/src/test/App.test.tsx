@@ -29,7 +29,7 @@ it("intègre les quatre langues, les scénarios, les sources, la voix et le bila
     session_id:session.session_id,state:"S4_RESPONSE",language:"EN",
     classification:{category:"BURN",language:"EN",confidence:.9,observations:[],uncertainty:false,clarification_required:false},
     classification_source:"LLM",confidence:.9,uncertainty:false,clarification_required:false,
-    source_type:"RETRIEVED_DEMO",assistant_message:"Fictional demonstration response.",
+    source_type:"RETRIEVED_DEMO",step_number:2,step_count:4,requires_answer:true,assistant_message:"Fictional demonstration response.",
     document:{document_id:"DEMO-EN",scenario:"BURN",language:"EN",version:"2.0",status:"APPROVED_DEMO",source:"https://www.redcross.org.uk/first-aid/learn-first-aid/burns",content:"Fictional demo fiche.",approved_at:timestamp},
     retrieval_score:.87,fallback_reason:null,heuristic_hint:null,prompt_injection_suspected:false,
     disclaimer:"Academic prototype only.",states_visited:["S0_WELCOME","S5_END"],timestamp,session_expires_at:session.expires_at,
@@ -43,8 +43,9 @@ it("intègre les quatre langues, les scénarios, les sources, la voix et le bila
   fireEvent.click(screen.getByRole("button",{name:"Voir les 10 scénarios"}));
   expect(screen.getByRole("button",{name:/^Chest pain/})).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:/^Burn /}));
-  const finish = await screen.findByRole("button",{name:"Afficher toute la réponse"});
-  fireEvent.click(finish);
+  expect(await screen.findByRole("button",{name:"Yes"})).toBeEnabled();
+  expect(screen.getByRole("button",{name:"Unsure"})).toBeEnabled();
+  expect(screen.queryByRole("button",{name:"Done"})).not.toBeInTheDocument();
   await screen.findByText("Fictional demonstration response.");
   expect(sendMessage).toHaveBeenCalledWith(session.session_id,expect.any(String),"EN",expect.any(AbortSignal));
   expect(screen.getByRole("button",{name:"Écouter"})).toBeInTheDocument();

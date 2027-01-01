@@ -34,6 +34,9 @@ def merge_explicit_observations(
 
 
 class WorkflowState(TypedDict, total=False):
+    protocol_id: str | None
+    step_number: int | None
+    step_count: int | None
     session_id: UUID
     message: str
     preferred_language: LanguageCode | None
@@ -67,5 +70,7 @@ class WorkflowResult:
     fallback_reason: FallbackReason | None = None
     heuristic_hint: str | None = None
     injection_suspected: bool = False
+    step_number: int | None = None
+    step_count: int | None = None
     document: CorpusDocument | None = None
     retrieval_score: float | None = None

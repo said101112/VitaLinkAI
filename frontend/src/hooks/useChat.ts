@@ -118,7 +118,7 @@ function parseConversation(value: unknown): ConversationRecord | null {
 }
 
 function loadConversations(): ConversationRecord[] {
-  if (typeof window === "undefined") {
+  if (import.meta.env.PROD || typeof window === "undefined") {
     return [];
   }
   try {
@@ -141,7 +141,7 @@ function loadConversations(): ConversationRecord[] {
 }
 
 function saveConversations(records: ConversationRecord[]): void {
-  if (typeof window === "undefined") {
+  if (import.meta.env.PROD || typeof window === "undefined") {
     return;
   }
   try {
@@ -444,6 +444,11 @@ export function useChat(): UseChatResult {
 
         setLastLatencyMs(Math.max(0, Math.round(performance.now() - startedAt)));
         const assistant = buildAssistantMessage(response);
+        // Show conditions and safety qualifiers together, with no typing animation.
+        if (response.step_number) {
+          setMessages(previous => [...previous, assistant]);
+          return;
+        }
         setMessages((previous) => [
           ...previous,
           { ...assistant, text: "", isStreaming: true },

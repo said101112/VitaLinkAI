@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import logging
+import asyncio
 import threading
 import uuid
 from dataclasses import dataclass, field
@@ -23,7 +23,6 @@ from app.models.enums import (
 )
 from app.models.schemas import Observation
 
-logger = logging.getLogger(__name__)
 
 
 def _utc_now() -> datetime:
@@ -38,6 +37,9 @@ class SessionRecord:
     created_at: datetime
     updated_at: datetime
     expires_at: datetime
+    turn_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    protocol_id: str | None = None
+    step_number: int | None = None
     message_count: int = 0
     last_category: EmergencyCategory | None = None
     last_known_category: EmergencyCategory | None = None
@@ -89,7 +91,6 @@ class SessionService:
         with self._lock:
             self._sessions[record.session_id] = record
             self._cleanup_locked(now)
-        logger.info("session created id=%s language=%s", record.session_id, record.language.value)
         return record
 
     def get(self, session_id: uuid.UUID) -> SessionRecord:

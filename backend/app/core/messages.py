@@ -251,3 +251,11 @@ FOLLOWUP_READY = {
 # Unknown-language fallback is included for consistency with fixed_message and TTS.
 for _table in (FOLLOWUP_CONSCIOUSNESS, FOLLOWUP_BREATHING, FOLLOWUP_ONSET, FOLLOWUP_AGE, FOLLOWUP_READY):
     _table[LanguageCode.UNKNOWN] = _table[LanguageCode.FR]
+
+
+GUIDANCE_STOP = {
+    LanguageCode.FR: "Guidage suspendu. Signalez la difficulté au régulateur et suivez ses instructions.",
+    LanguageCode.EN: "Guidance paused. Tell the dispatcher about the difficulty and follow their instructions.",
+    LanguageCode.AR: "تم إيقاف الإرشاد. أخبر مسؤول الطوارئ بالصعوبة واتبع تعليماته.",
+    LanguageCode.DARIJA: "وقفنا التوجيه. قول للمسعف شنو صعاب عليك وتبع التعليمات ديالو.",
+}

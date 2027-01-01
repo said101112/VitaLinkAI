@@ -62,6 +62,7 @@ class DocumentStatus(str, Enum):
 
 
 class ClassificationSource(str, Enum):
+    CONTROL = "CONTROL"
     LLM = "LLM"
     HEURISTIC_FALLBACK = "HEURISTIC_FALLBACK"
     SECURITY_OVERRIDE = "SECURITY_OVERRIDE"

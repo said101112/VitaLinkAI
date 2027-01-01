@@ -6,13 +6,21 @@ import type { Observation } from "../types";
 interface Props {
   sessionId: string;
   busy: boolean;
+  onLocation?: (value: string) => void;
 }
 
-export function Handover({ sessionId, busy }: Props) {
+export function Handover({ sessionId, busy, onLocation }: Props) {
   const [location, setLocation] = useState("");
   const [locating, setLocating] = useState(false);
   const [notice, setNotice] = useState("");
   const request = useRef(0);
+
+  useEffect(() => {
+    if (sessionId && onLocation && navigator.geolocation) locate();
+    return () => { request.current++; };
+  }, [sessionId, onLocation]);
+
+  useEffect(() => { onLocation?.(location); }, [location, onLocation]);
 
   function locate() {
     const id = ++request.current;
@@ -34,7 +42,7 @@ export function Handover({ sessionId, busy }: Props) {
         (error) => finish(error.code === 1
           ? "Accès refusé. Indiquez un repère si vous le souhaitez."
           : "Position indisponible. Vous pouvez saisir un repère."),
-        { timeout: 10000 },
+        { timeout: 10000, enableHighAccuracy: true, maximumAge: 0 },
       );
     } catch {
       finish("Géolocalisation indisponible. Vous pouvez saisir un repère.");

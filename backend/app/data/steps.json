@@ -1,0 +1,182 @@
+{
+  "DEMO-001": [
+    "Appelez immédiatement les secours et mettez le téléphone en haut-parleur.",
+    "Suivez les instructions du régulateur, notamment pour la réanimation et le défibrillateur si indiqué."
+  ],
+  "DEMO-002": [
+    "اتصل فوراً بخدمات الطوارئ وضع الهاتف على مكبر الصوت.",
+    "اتبع تعليمات المسعف عبر الهاتف، بما فيها الإنعاش واستخدام جهاز إزالة الرجفان عند توجيهك لذلك."
+  ],
+  "DEMO-003": [
+    "3ayet daba l secours w dir haut-parleur.",
+    "Tbe3 ta3limat lms3ef 3la téléphone, 7ta f réanimation ila galha lik."
+  ],
+  "DEMO-004": [
+    "En cas de difficulté grave, contactez les secours immédiatement.",
+    "Si elle tousse efficacement, encouragez-la à continuer.",
+    "Les gestes diffèrent selon l'âge et la situation : suivez les instructions du régulateur."
+  ],
+  "DEMO-005": [
+    "عند وجود صعوبة شديدة اتصل فوراً بالطوارئ.",
+    "إذا كان يستطيع السعال بفعالية شجعه على الاستمرار.",
+    "تختلف إجراءات الإسعاف بحسب العمر والحالة، فاتبع إرشادات الطوارئ."
+  ],
+  "DEMO-006": [
+    "Ila l7ala khatira 3ayet l secours daba.",
+    "Ila kayk7 mzyan khallih ykemmel.",
+    "Ta3limat katbeddel 7seb l3mer, donc tbe3 lms3ef."
+  ],
+  "DEMO-007": [
+    "Appelez les secours.",
+    "Lorsque la plaie est accessible et qu'aucun objet n'y est planté, exercez une pression directe avec un tissu propre; si un objet est planté, ne le retirez pas et demandez conseil au régulateur."
+  ],
+  "DEMO-008": [
+    "اتصل بالطوارئ.",
+    "إذا كان الجرح مكشوفاً ولا يوجد جسم مغروس فيه، اضغط عليه بقطعة قماش نظيفة. إذا كان هناك جسم مغروس فلا تنزعه واستشر المسعف."
+  ],
+  "DEMO-009": [
+    "3ayet l secours.",
+    "Ila ljre7 bayn w ma kayn 7ta chi 7aja mghrousa fih, dghat 3lih b chi qmach n9i. Ila kayn chi objet mghrous, mat7iydoch w souwel lms3ef."
+  ],
+  "DEMO-010": [
+    "Pour une brûlure thermique, éloignez-vous d'abord du danger.",
+    "Refroidissez la zone sous de l'eau courante fraîche si vous pouvez le faire sans risque; ne retirez pas un tissu collé à la peau.",
+    "Une brûlure grave, chimique, électrique ou chez un enfant nécessite un avis urgent."
+  ],
+  "DEMO-011": [
+    "في الحروق الحرارية ابتعد أولاً عن مصدر الخطر.",
+    "برّد المنطقة بماء جارٍ بارد إن كان ذلك آمناً، ولا تنزع القماش الملتصق بالجلد.",
+    "الحروق الخطيرة أو الكيميائية أو الكهربائية أو لدى الأطفال تستدعي تقييماً عاجلاً."
+  ],
+  "DEMO-012": [
+    "Ila chi wa7ed t7re9 b skhouniya, b3ed 3la lkhatar.",
+    "Berrd lblassa b lma l9ari ila kan amn. Mat7iyedch chi qmach las9 f jeld.",
+    "Ila l7ri9 khatir, chimique, électrique wla dyal drri, khas avis mosta3jel."
+  ],
+  "DEMO-013": [
+    "Contactez les secours et décrivez sa respiration.",
+    "N'interprétez pas des mouvements respiratoires anormaux comme une respiration normale.",
+    "Suivez les instructions du régulateur et signalez toute modification."
+  ],
+  "DEMO-014": [
+    "اتصل بالطوارئ وصف حالة التنفس.",
+    "لا تعتبر حركات التنفس غير الطبيعية تنفساً طبيعياً.",
+    "اتبع تعليمات المسعف وأبلغه بأي تغير."
+  ],
+  "DEMO-015": [
+    "3ayet l secours w wssef kifach kaytneffes.",
+    "Tanffos machi 3adi ma n7sbouhch 3adi.",
+    "Tbe3 lms3ef w khber ila tbeddel chi 7aja."
+  ],
+  "DEMO-016": [
+    "Appelez immédiatement les secours, même si les symptômes disparaissent.",
+    "Rassurez la personne en attendant l'aide."
+  ],
+  "DEMO-017": [
+    "اتصل فوراً بالطوارئ حتى لو اختفت الأعراض.",
+    "طمئن الشخص إلى حين وصول المساعدة."
+  ],
+  "DEMO-018": [
+    "3ayet l secours daba 7ta ila mchat l3alamat.",
+    "Hdden lkhater dyal lmo3ni."
+  ],
+  "DEMO-019": [
+    "Protégez la personne des objets dangereux autour d'elle sans la retenir.",
+    "Ne mettez rien dans sa bouche.",
+    "En cas de crise prolongée, première crise ou difficulté respiratoire, appelez les secours."
+  ],
+  "DEMO-020": [
+    "أبعد الأشياء الخطرة المحيطة بالشخص دون تقييد حركته.",
+    "لا تضع شيئاً في فمه.",
+    "إذا طالت النوبة أو كانت الأولى أو ظهرت صعوبة في التنفس اتصل بالطوارئ."
+  ],
+  "DEMO-021": [
+    "B3ed l7wayj lkhatrin 7dah bla ma tcheddo.",
+    "Matdir walo f femmo.",
+    "Ila twlat noba, hadi lmera lowla wla kayn mochkil f tnffos, 3ayet l secours."
+  ],
+  "DEMO-022": [
+    "Laissez la zone blessée dans une position confortable sans tenter de la redresser.",
+    "Faites évaluer la blessure; contactez les secours si la situation est grave."
+  ],
+  "DEMO-023": [
+    "اترك المنطقة المصابة في وضع مريح ولا تحاول تقويمها.",
+    "اطلب تقييماً طبياً واتصل بالطوارئ إذا كانت الحالة خطيرة."
+  ],
+  "DEMO-024": [
+    "Khlli lblassa f position mri7a bla ma t7awel t9ewwemha.",
+    "Khass ta9yim tibbi; ila l7ala khatira 3ayet l secours."
+  ],
+  "DEMO-025": [
+    "Appelez les secours ou un centre antipoison.",
+    "Ne provoquez pas de vomissement.",
+    "Gardez à disposition les informations sur le produit si cela est possible sans danger."
+  ],
+  "DEMO-026": [
+    "اتصل بالطوارئ أو بمركز السموم.",
+    "لا تحاول إحداث القيء.",
+    "احتفظ بمعلومات المنتج إن أمكن دون خطر."
+  ],
+  "DEMO-027": [
+    "3ayet l secours wla centre anti-poison.",
+    "Mat7awelch t9eyyo.",
+    "Khlli ma3loumat 3la produit ila ma kayn 7ta khatar."
+  ],
+  "DEMO-028": [
+    "Contactez rapidement les secours, aidez la personne à rester au repos et suivez les instructions du régulateur.",
+    "Ne proposez pas de médicament à partir de ce prototype."
+  ],
+  "DEMO-029": [
+    "اتصل بالطوارئ بسرعة وساعد الشخص على البقاء في وضع مريح واتبع تعليمات المسعف.",
+    "لا يقدم هذا النموذج توصية دوائية."
+  ],
+  "DEMO-030": [
+    "3ayet l secours bser3a, khlli lmo3ni yerta7 w tbe3 ta3limat lms3ef.",
+    "Had prototype ma kay3tich dwa."
+  ],
+  "DEMO-031": [
+    "Contact emergency services immediately and put your phone on speaker.",
+    "Follow the dispatcher's instructions, including about resuscitation and a defibrillator if indicated."
+  ],
+  "DEMO-032": [
+    "If the difficulty is severe, contact emergency services immediately.",
+    "If the person can cough effectively, encourage them to keep coughing.",
+    "Actions vary by age and circumstances; follow the dispatcher's instructions."
+  ],
+  "DEMO-033": [
+    "Contact emergency services.",
+    "If the wound is accessible and nothing is embedded in it, apply direct pressure using a clean cloth; if an object is embedded, do not remove it and ask the dispatcher for advice."
+  ],
+  "DEMO-034": [
+    "For a heat burn, first move away from the danger.",
+    "Cool the affected area under cool running water if safe to do so; do not remove material stuck to the skin.",
+    "A severe, chemical or electrical burn, or a burn affecting a child, requires urgent advice."
+  ],
+  "DEMO-035": [
+    "Contact emergency services and describe their breathing.",
+    "Do not mistake abnormal breathing movements for normal breathing.",
+    "Follow the dispatcher's instructions and report any changes."
+  ],
+  "DEMO-036": [
+    "Contact emergency services immediately, even if signs disappear.",
+    "Reassure the person while waiting for help."
+  ],
+  "DEMO-037": [
+    "Protect the person from nearby hazards without restraining them.",
+    "Do not put anything in their mouth.",
+    "Contact emergency services for a prolonged or first seizure or breathing difficulty."
+  ],
+  "DEMO-038": [
+    "Leave the injured area in a comfortable position without trying to straighten it.",
+    "Seek assessment; contact emergency services if the situation is serious."
+  ],
+  "DEMO-039": [
+    "Contact emergency services or a poison control centre.",
+    "Do not induce vomiting.",
+    "Keep information about the product available if safe to do so."
+  ],
+  "DEMO-040": [
+    "Contact emergency services promptly, help the person rest and follow the dispatcher's instructions.",
+    "Do not suggest medication based on this prototype."
+  ]
+}

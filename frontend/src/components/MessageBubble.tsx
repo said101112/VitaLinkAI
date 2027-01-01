@@ -32,6 +32,7 @@ function formatTime(timestamp: string): string {
 const CLASSIFICATION_SOURCE_LABELS: Record<string, string> = {
   LLM: "Modèle local (LLM)",
   HEURISTIC_FALLBACK: "Repli heuristique déterministe",
+  CONTROL: "Commande de guidage",
   SECURITY_OVERRIDE: "Contrôle de sécurité",
 };
 
@@ -201,6 +202,9 @@ export function MessageBubble({
         <div className="message__body">
           {flags.length > 0 && <div className="message__flags">{flags}</div>}
 
+          {response?.step_number && (
+            <strong className="step-label">Démo · Étape {response.step_number} sur {response.step_count}</strong>
+          )}
           {!displayText && message.interrupted ? (
             <p className="message__interrupted">
               La réponse a été interrompue avant son affichage.

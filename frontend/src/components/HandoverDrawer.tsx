@@ -3,8 +3,8 @@ import { useEscapeKey } from "../hooks/useEscapeKey";
 import { Handover } from "./Handover";
 import { CloseIcon, FileTextIcon } from "./Icons";
 
-export function HandoverDrawer({open, onClose, sessionId, busy}: {
-  open: boolean; onClose: () => void; sessionId: string; busy: boolean;
+export function HandoverDrawer({open, onClose, sessionId, busy, onLocation}: {
+  open: boolean; onClose: () => void; sessionId: string; busy: boolean; onLocation?: (value: string) => void;
 }) {
   useEscapeKey(open, onClose);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -23,7 +23,7 @@ export function HandoverDrawer({open, onClose, sessionId, busy}: {
           </button>
         </header>
         <div className="drawer__body">
-          <Handover key={sessionId} sessionId={sessionId} busy={busy} />
+          <Handover onLocation={onLocation} key={sessionId} sessionId={sessionId} busy={busy} />
           <p className="drawer__note">Bilan de démonstration basé sur les seuls faits rapportés. Aucun envoi automatique aux secours.</p>
         </div>
       </aside>

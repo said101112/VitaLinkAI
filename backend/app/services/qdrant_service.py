@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import logging
+import re
+import zlib
 import uuid
+from collections import Counter
 from typing import Any
 
 from qdrant_client import QdrantClient, models
@@ -16,6 +19,11 @@ logger = logging.getLogger(__name__)
 
 POINT_NAMESPACE = uuid.UUID("7c9d8f9e-3b6b-4f2b-9f31-2c5d0a7e7b10")
 PAYLOAD_INDEXES = ("document_id", "scenario", "language", "version", "status")
+
+
+def lexical_vector(text: str) -> models.SparseVector:
+    counts = Counter(zlib.crc32(token.encode("utf8")) for token in re.findall(r"\w+", text.casefold()))
+    return models.SparseVector(indices=list(counts), values=list(counts.values()))
 
 
 class QdrantUnavailableError(RuntimeError):
@@ -72,9 +80,10 @@ class QdrantService:
                 )
                 self._client.create_collection(
                     collection_name=self.collection_name,
-                    vectors_config=models.VectorParams(
-                        size=vector_size, distance=models.Distance.COSINE
-                    ),
+                    vectors_config={"dense": models.VectorParams(size=vector_size, distance=models.Distance.COSINE)}
+                    if self._settings.hybrid_search else models.VectorParams(size=vector_size, distance=models.Distance.COSINE),
+                    sparse_vectors_config={"lexical": models.SparseVectorParams()}
+                    if self._settings.hybrid_search else None,
                 )
             existing = self._client.get_collection(self.collection_name)
             actual_size = _extract_vector_size(existing)
@@ -115,7 +124,8 @@ class QdrantService:
         points = [
             models.PointStruct(
                 id=self.point_id(document.document_id),
-                vector=vector,
+                vector={"dense": vector, "lexical": lexical_vector(document.content)}
+                if self._settings.hybrid_search else vector,
                 payload=document.model_dump(mode="json"),
             )
             for document, vector in zip(documents, vectors)
@@ -163,6 +173,7 @@ class QdrantService:
         version: str,
         limit: int | None = None,
         score_threshold: float | None = None,
+        query_text: str = "",
     ) -> list[RetrievalResult]:
         """Search with mandatory scenario/language/version/approval filters.
 
@@ -196,7 +207,20 @@ class QdrantService:
         )
 
         try:
-            if hasattr(self._client, "query_points"):
+            if self._settings.hybrid_search:
+                sparse = lexical_vector(query_text)
+                branches = [models.Prefetch(query=query_vector, using="dense",
+                                            filter=query_filter, limit=search_limit * 4)]
+                if sparse.indices:
+                    branches.append(models.Prefetch(query=sparse, using="lexical",
+                                                     filter=query_filter, limit=search_limit * 4))
+                hits = self._client.query_points(
+                    collection_name=self.collection_name, prefetch=branches,
+                    query=models.FusionQuery(fusion=models.Fusion.RRF),
+                    query_filter=query_filter, limit=search_limit, with_payload=True,
+                    score_threshold=threshold or None,
+                ).points
+            elif hasattr(self._client, "query_points"):
                 response = self._client.query_points(
                     collection_name=self.collection_name,
                     query=query_vector,

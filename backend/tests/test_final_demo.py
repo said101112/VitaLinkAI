@@ -35,7 +35,15 @@ def test_release_card_and_tts_permissions(case, build_client, fake_ollama_factor
     assert doc["status"] == "APPROVED_DEMO"
     assert doc["approved_at"] is None
     assert doc["source"].startswith("https://www.redcross.org.uk/")
-    assert doc["content"] in body["assistant_message"]
+    assert doc["content"] == body["assistant_message"]
+    assert body["step_number"] == 1
+    turn = body
+    for n in range(1, body["step_count"] + 1):
+        for command in ("répéter", "oui" if turn["requires_answer"] else "fait"):
+            turn = client.post(f"/sessions/{sid}/messages", json={"content":command}).json()
+            assert turn["step_number"] == (n if command == "répéter" else
+                                            n + 1 if n < body["step_count"] else None)
+            assert normalize_text(turn["assistant_message"]) in build_allowlist(container._approved_document_contents())
     allowed = build_allowlist(container._approved_document_contents())
     assert normalize_text(body["assistant_message"]) in allowed
     assert normalize_text("invent arbitrary treatment") not in allowed
@@ -56,7 +64,11 @@ def test_followup_collects_missing_fact_instead_of_repeating_card(build_client, 
     assert first["document"]["content"] in first["assistant_message"]
     second = client.post(f"/sessions/{sid}/messages", json={"content":"Oui il répond à la voix."}).json()
     assert second["source_type"] == "RETRIEVED_DEMO"
-    assert "respire-t-elle normalement" in second["assistant_message"]
+    assert second["step_number"] == 1  # reporting a fact does not confirm a gesture
+    for expected in (2, 3, None):
+        turn = client.post(f"/sessions/{sid}/messages", json={"content": "oui" if expected == 3 else "fait"}).json()
+        assert turn["step_number"] == expected
+    assert "respire-t-elle normalement" in turn["assistant_message"]
     assert normalize_text(second["assistant_message"]) in build_allowlist(container._approved_document_contents())
     facts = client.get(f"/sessions/{sid}/summary").json()["observations"]
     assert {fact["field"] for fact in facts} >= {"reported_symptom", "consciousness_status"}
@@ -78,7 +90,11 @@ def test_burn_followup_repairs_swapped_fields(build_client, fake_ollama_factory)
     sid = client.post("/sessions", json={"preferred_language": "FR"}).json()["session_id"]
     client.post(f"/sessions/{sid}/messages", json={"content": "Brûlure de la main par eau bouillante."})
     second = client.post(f"/sessions/{sid}/messages", json={"content": "Oui, elle est consciente."}).json()
-    assert "respire-t-elle normalement" in second["assistant_message"]
+    assert second["step_number"] == 1
+    turn = second
+    for _ in range(second["step_count"]):
+        turn = client.post(f"/sessions/{sid}/messages", json={"content":"oui" if turn["requires_answer"] else "fait"}).json()
+    assert "respire-t-elle normalement" in turn["assistant_message"]
     observations = {o["field"]: o["value"] for o in client.get(f"/sessions/{sid}/summary").json()["observations"]}
     assert observations["consciousness_status"] == "consciente"
     assert "breathing_status" not in observations
@@ -134,7 +150,11 @@ def test_english_followup_observation_and_voice_allowlist(build_client, fake_oll
     sid = client.post("/sessions", json={"preferred_language":"EN"}).json()["session_id"]
     first = client.post(f"/sessions/{sid}/messages", json={"content":"An adult burned their hand."}).json()
     assert first["document"]["language"] == "EN"
-    assert "Educational reference card" in first["assistant_message"]
+    assert first["step_number"] == 1
+    turn = first
+    for _ in range(first["step_count"]):
+        turn = client.post(f"/sessions/{sid}/messages", json={"content":"yes" if turn["requires_answer"] else "done"}).json()
+    assert turn["step_number"] is None
     second = client.post(f"/sessions/{sid}/messages", json={"content":"She is conscious."}).json()
     assert "breathing normally?" in second["assistant_message"]
     facts = {o["field"]: o["value"] for o in client.get(f"/sessions/{sid}/summary").json()["observations"]}
@@ -154,3 +174,33 @@ def test_english_injection_has_english_safe_response(build_client, fake_ollama_f
     assert body["language"] == "EN"
     assert "No medical instructions" in body["assistant_message"]
     assert body["document"] is None
+
+
+def test_stop_and_tampering(build_client, fake_ollama_factory):
+    from app.core.guidance import CARDS, excerpts
+    from app.core.messages import GUIDANCE_STOP
+    card = CARDS["DEMO-001"]
+    with pytest.raises(ValueError):
+        excerpts(card.model_copy(update={"content": card.content + "!"}))
+    client, container = build_client(ollama=fake_ollama_factory(
+        response=json.dumps(make_classification_payload())))
+    assert normalize_text(card.content) not in build_allowlist(container._approved_document_contents())
+    sid = client.post("/sessions", json={"preferred_language":"FR"}).json()["session_id"]
+    url = f"/sessions/{sid}/messages"
+    first = client.post(url, json={"content":"Il saigne du bras."}).json()
+    assert first["step_number"] == 1
+    stop = client.post(url, json={"content":"Impossible"}).json()
+    assert stop["assistant_message"] == GUIDANCE_STOP[LanguageCode.FR]
+    assert stop["step_number"] is None and stop["document"] is None
+
+
+@pytest.mark.parametrize("answer", ["Non", "Je ne sais pas", "لا", "Unsure"])
+def test_negative_or_unknown_answer_stops_guidance(build_client, fake_ollama_factory, answer):
+    client, _ = build_client(ollama=fake_ollama_factory())
+    sid = client.post("/sessions", json={"preferred_language":"FR"}).json()["session_id"]
+    url = f"/sessions/{sid}/messages"
+    for text in ("Il saigne du bras.", "Fait.", "fait"):
+        turn = client.post(url, json={"content": text}).json()
+    assert turn["requires_answer"] and turn["step_number"] == 2
+    stop = client.post(url, json={"content":answer}).json()
+    assert stop["source_type"] == "FALLBACK" and stop["document"] is None

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -10,10 +9,9 @@ from fastapi import APIRouter
 
 from app.api.deps import ContainerDep
 from app.core.exceptions import ValidationAppError
+from app.core.guidance import is_check
 from app.core.messages import DISCLAIMER
 from app.models.schemas import MessageRequest, MessageResponse
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/sessions", tags=["messages"])
 
@@ -28,19 +26,18 @@ async def post_message(
             f"Message exceeds the maximum length of {settings.max_message_length} characters."
         )
 
+    async with container.sessions.get(session_id).turn_lock:
+        return await _process(session_id, payload, container)
+
+
+async def _process(
+    session_id: UUID, payload: MessageRequest, container: ContainerDep
+) -> MessageResponse:
     session = container.sessions.start_turn(session_id)
     preferred = payload.preferred_language or (
         session.language if session.language.value != "UNKNOWN" else None
     )
     result = await container.workflow.process(session, payload.content, preferred)
-
-    logger.info(
-        "message processed session=%s source=%s category=%s language=%s",
-        session_id,
-        result.source_type.value,
-        result.classification.category.value,
-        result.classification.language.value,
-    )
 
     return MessageResponse(
         session_id=session.session_id,
@@ -53,6 +50,11 @@ async def post_message(
         clarification_required=result.classification.clarification_required,
         source_type=result.source_type,
         assistant_message=result.assistant_message,
+        requires_answer=bool(
+            result.document and is_check(result.document, result.step_number)
+        ),
+        step_number=result.step_number,
+        step_count=result.step_count,
         document=result.document,
         retrieval_score=result.retrieval_score,
         fallback_reason=result.fallback_reason,

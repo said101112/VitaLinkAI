@@ -377,6 +377,9 @@ def test_synthesize_english_approved_card(voice_client):
     client, container, engine = voice_client()
     card = next(d for d in container.corpus.load_documents().documents if d.language is LanguageCode.EN)
     text = f"{messages.DEMO_CONTENT_HEADER[LanguageCode.EN]}\n\n{card.content}\n\n{messages.DEMO_CONTENT_FOOTER[LanguageCode.EN]}"
+    assert client.post("/voice/synthesize", json={"text": text, "language": "EN"}).status_code == 403
+    from app.core.guidance import excerpts
+    text = excerpts(card)[0]
     response = client.post("/voice/synthesize", json={"text": text, "language": "EN"})
     assert response.status_code == 200
     assert engine.calls == [(text, "en")]

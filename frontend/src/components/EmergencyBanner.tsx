@@ -1,18 +1,19 @@
 import { SirenIcon } from "./Icons";
 
-const DEFAULT_CONTACT_PLACEHOLDER =
-  "Maroc : 150 (ambulance / protection civile), 15 depuis un fixe";
+const CALL = {
+  FR: "Ce prototype ne contacte pas automatiquement les secours. Appelez maintenant en haut-parleur et suivez le régulateur.",
+  AR: "هذا النموذج لا يتصل بالطوارئ تلقائياً. اتصل الآن وشغّل مكبر الصوت واتبع إرشادات الطوارئ.",
+  DARIJA: "هاد النموذج ما كيتاصلش بالإسعاف بوحدو. عيط دابا وشعل مكبر الصوت وتبع تعليمات المسعف.",
+  EN: "This demo does not contact emergency services. Call now on speaker and follow the dispatcher.",
+};
 
 interface EmergencyBannerProps {
+  language?: string;
   onOpenLimits?: () => void;
 }
 
-export function EmergencyBanner({ onOpenLimits }: EmergencyBannerProps) {
-  const contactPlaceholder =
-    import.meta.env.VITE_EMERGENCY_CONTACT_NUMBER?.trim() ||
-    import.meta.env.VITE_EMERGENCY_CONTACT_PLACEHOLDER?.trim() ||
-    DEFAULT_CONTACT_PLACEHOLDER;
-
+export function EmergencyBanner({ onOpenLimits, language }: EmergencyBannerProps) {
+  const locale = language === "AR" || language === "DARIJA" || language === "EN" ? language : "FR";
   return (
     <section
       className="emergency-banner"
@@ -24,9 +25,9 @@ export function EmergencyBanner({ onOpenLimits }: EmergencyBannerProps) {
           <SirenIcon width={14} height={14} />
         </span>
         <h2>Urgence vitale</h2>
-        <p className="emergency-banner__contact">{contactPlaceholder}</p>
-        <p className="emergency-banner__note">
-          Ce prototype ne contacte pas automatiquement les secours. En cas réel, appelez immédiatement les secours locaux.
+        <p className="emergency-banner__contact">Maroc · <a href="tel:141">141 SAMU</a> · <a href="tel:15">15 Protection civile (fixe)</a> · <a href="tel:150">150 Ambulance</a> · <a href="tel:112">112 Police (mobile)</a></p>
+        <p className="emergency-banner__note" dir="auto">
+          {CALL[locale]}
         </p>
         <button
           type="button"

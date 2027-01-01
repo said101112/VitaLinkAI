@@ -20,7 +20,8 @@ from app.agents.state import (
     merge_explicit_observations,
 )
 from app.config import Settings
-from app.core import messages
+from app.core import guidance, messages
+from app.core.privacy import redact
 from app.models.enums import (
     ClassificationSource,
     EmergencyCategory,
@@ -107,7 +108,9 @@ class EmergencyWorkflow:
         )
         initial: WorkflowState = {
             "session_id": session.session_id,
-            "message": message,
+            "message": redact(message) if self._settings.presidio_enabled else message,
+            "protocol_id": session.protocol_id,
+            "step_number": session.step_number,
             "preferred_language": preferred_language,
             "prior_observations": list(session.known_observations),
             "prior_category": prior_category,
@@ -129,6 +132,8 @@ class EmergencyWorkflow:
             logger.exception("workflow crashed; using safe internal-error fallback")
             result = self._safe_result(message)
 
+        session.protocol_id = result.document.document_id if result.document else None
+        session.step_number = result.step_number
         self._sessions.complete_turn(
             session.session_id,
             observations=result.observations,
@@ -149,6 +154,21 @@ class EmergencyWorkflow:
     async def _interpret_node(self, state: WorkflowState) -> WorkflowState:
         visited = list(state.get("states_visited", []))
         visited.append(SessionState.S1_INTERPRETATION)
+        card = guidance.CARDS.get(state.get("protocol_id"))
+        controls = guidance.DONE | guidance.REPEAT | guidance.STOP
+        if card and guidance.is_check(card, state.get("step_number")):
+            controls |= guidance.YES | guidance.NO
+        if (card and state.get("step_number")
+                and guidance.command(state["message"]) in controls):
+            return {
+                **state,
+                "classification": NLPClassification(
+                    category=card.scenario, language=card.language, confidence=1,
+                    uncertainty=False, clarification_required=False,
+                ),
+                "classification_source": ClassificationSource.CONTROL,
+                "states_visited": visited,
+            }
         context = ConversationContext(
             prior_observations=tuple(state.get("prior_observations", [])),
             prior_category=state.get("prior_category"),
@@ -188,7 +208,9 @@ class EmergencyWorkflow:
         assert classification is not None
         source = state.get("classification_source", ClassificationSource.LLM)
 
-        if source is not ClassificationSource.LLM:
+        if source is ClassificationSource.CONTROL and guidance.command(state["message"]) in guidance.STOP | guidance.NO:
+            decision = WorkflowDecision.FALLBACK
+        elif source not in (ClassificationSource.LLM, ClassificationSource.CONTROL):
             decision = WorkflowDecision.FALLBACK
         elif classification.category is EmergencyCategory.UNKNOWN:
             decision = WorkflowDecision.CLARIFY
@@ -229,6 +251,7 @@ class EmergencyWorkflow:
                 classification.language,
                 self._settings.corpus_version,
                 self._settings.retrieval_limit,
+                query_text=state["message"],
             )
         except Exception as exc:
             logger.warning(
@@ -274,15 +297,16 @@ class EmergencyWorkflow:
         document = state.get("document")
 
         if decision is WorkflowDecision.RETRIEVE and document is not None:
-            header = messages.fixed_message(messages.DEMO_CONTENT_HEADER, language)
-            footer = messages.fixed_message(messages.DEMO_CONTENT_FOOTER, language)
-            # Keep the first card exact. On a successful continuation of the same
-            # scenario/language, gather one missing factual field at a time.
-            continuation = (
-                state.get("prior_retrieved_category") is classification.category
-                and state.get("prior_language") is language
-            )
-            if continuation:
+            steps = guidance.sequence(document)
+            number = 1
+            if state.get("protocol_id") == document.document_id:
+                number = state.get("step_number") or len(steps) + 1
+                advance = guidance.YES if guidance.is_check(document, number) else guidance.DONE
+                if (state.get("classification_source") is ClassificationSource.CONTROL
+                        and guidance.command(state["message"]) in advance):
+                    number += 1
+            if number > len(steps):
+                state = {**state, "step_number": None, "step_count": None}
                 known = {o.field for o in merge_explicit_observations(
                     state.get("prior_observations", []), classification.observations)}
                 questions = (
@@ -294,8 +318,11 @@ class EmergencyWorkflow:
                 table = next((table for field, table in questions if field not in known),
                              messages.FOLLOWUP_READY)
                 assistant_message = messages.fixed_message(table, language)
+                state = {**state, "document": document.model_copy(update={"content": steps[-1]})}
             else:
-                assistant_message = f"{header}\n\n{document.content}\n\n{footer}"
+                assistant_message = steps[number - 1]
+                state = {**state, "step_number": number, "step_count": len(steps),
+                         "document": document.model_copy(update={"content": assistant_message})}
             source_type = ResponseSource.RETRIEVED_DEMO
         elif decision is WorkflowDecision.CLARIFY:
             assistant_message = messages.fixed_message(
@@ -304,7 +331,11 @@ class EmergencyWorkflow:
             source_type = ResponseSource.CLARIFICATION
         else:
             source_type = ResponseSource.FALLBACK
-            assistant_message = self._fallback_message(reason, language)
+            if (state.get("classification_source") is ClassificationSource.CONTROL
+                    and guidance.command(state["message"]) in guidance.STOP | guidance.NO):
+                assistant_message = messages.fixed_message(messages.GUIDANCE_STOP, language)
+            else:
+                assistant_message = self._fallback_message(reason, language)
 
         return {
             **state,
@@ -359,7 +390,9 @@ class EmergencyWorkflow:
             fallback_reason=state.get("fallback_reason"),
             heuristic_hint=state.get("heuristic_hint"),
             injection_suspected=bool(state.get("injection_suspected", False)),
-            document=state.get("document"),
+            step_number=state.get("step_number") if state.get("step_count") else None,
+            step_count=state.get("step_count"),
+            document=state.get("document") if state.get("source_type") is ResponseSource.RETRIEVED_DEMO else None,
             retrieval_score=state.get("retrieval_score"),
         )
 

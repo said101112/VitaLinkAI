@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     qdrant_api_key: str | None = None
     qdrant_collection: str = "emergency_demo_corpus_final_hash"
     qdrant_timeout_seconds: float = Field(default=10.0, gt=0)
+    hybrid_search: bool = False
+    presidio_enabled: bool = False
     qdrant_auto_init: bool = True
     qdrant_auto_ingest: bool = True
 

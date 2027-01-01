@@ -1,0 +1,51 @@
+# Use with docker-compose.yml in a separate project. Runtime has no Internet route.
+services:
+  frontend:
+    pull_policy: build
+  backend:
+    pull_policy: build
+    build:
+      args:
+        INSTALL_EMBEDDINGS: "true"
+        INSTALL_VOICE: "true"
+    environment:
+      QDRANT_AUTO_INIT: "true"
+      QDRANT_AUTO_INGEST: "true"
+      CORPUS_VERSION: "2.0"
+      VOICE_TTS_PROVIDER: espeak
+      PRESIDIO_ENABLED: "true"
+      HYBRID_SEARCH: "true"
+      QDRANT_COLLECTION: vitalink_hybrid_v2
+      EMBEDDING_PROVIDER: sentence-transformers
+      EMBEDDING_MODEL: BAAI/bge-m3
+      EMBEDDING_DEVICE: cpu
+      OLLAMA_MODEL: qwen2.5:7b
+      OLLAMA_TIMEOUT_SECONDS: "90"
+      OLLAMA_BASE_URL: http://ollama:11434
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      VOICE_STT_ENABLED: "true"
+      WHISPER_MODEL: base
+      CORS_ORIGINS: https://localhost:8443
+    healthcheck:
+      start_period: 180s
+  ollama:
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+  nginx:
+    ports: !override
+      - "127.0.0.1:8443:443"
+    volumes:
+      - ./nginx/secure.conf:/etc/nginx/nginx.conf:ro
+      - ./.local-secure:/run/vitalink:ro
+    networks:
+      - gateway
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-check-certificate -qO- https://127.0.0.1/healthz >/dev/null || exit 1"]
+networks:
+  gateway:
+    driver: bridge
+  backend_net:
+    internal: true
+  frontend_net:
+    internal: true

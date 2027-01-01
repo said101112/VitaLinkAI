@@ -6,8 +6,7 @@ therefore only accepts:
 
 - the fixed deterministic messages of ``app.core.messages`` (clarification,
   fallbacks, disclaimers), and
-- the exact content of ``APPROVED_DEMO`` corpus documents, alone or wrapped in
-  the standard header/footer exactly as the workflow renders it.
+- individual excerpts pinned to the local demo corpus.
 
 Any other text is refused with ``SPEECH_TEXT_NOT_ALLOWED``.
 
@@ -33,7 +32,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from app.config import Settings
-from app.core import messages
+from app.core import guidance, messages
 from app.core.exceptions import (
     SpeechNotAllowedError,
     ValidationAppError,
@@ -77,13 +76,10 @@ def build_allowlist(document_contents: Iterable[str]) -> set[str]:
     allowed: set[str] = set()
     for table in FIXED_MESSAGE_TABLES:
         allowed.update(normalize_text(text) for text in table.values())
-    headers = set(messages.DEMO_CONTENT_HEADER.values())
-    footers = set(messages.DEMO_CONTENT_FOOTER.values())
-    for content in document_contents:
-        allowed.add(normalize_text(content))
-        for header in headers:
-            for footer in footers:
-                allowed.add(normalize_text(f"{header}\n\n{content}\n\n{footer}"))
+    contents = set(document_contents)
+    for card in guidance.CARDS.values():
+        if card.content in contents:
+            allowed.update(normalize_text(step) for step in guidance.sequence(card))
     return allowed
 
 

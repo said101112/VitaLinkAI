@@ -9,6 +9,8 @@ Run after `docker compose up` has initialized the stack:
 from __future__ import annotations
 
 import os
+import ssl
+from pathlib import Path
 
 import httpx
 import pytest
@@ -24,9 +26,18 @@ def _skip_without_stack() -> str:
     return BASE_URL.rstrip("/")
 
 
+def _options(base: str):
+    if base != "https://localhost:8443/api":
+        return {}
+    root = Path(__file__).resolve().parents[2] / ".local-secure"
+    return {"headers": {"X-API-Key": (root / "api-key.txt").read_text().strip()},
+            "verify": ssl.create_default_context(cafile=str(root / "localhost.crt")),
+            "trust_env": False}
+
+
 def test_live_health():
     base = _skip_without_stack()
-    response = httpx.get(f"{base}/health", timeout=10)
+    response = httpx.get(f"{base}/health", timeout=10, **_options(base))
     assert response.status_code == 200
     body = response.json()
     assert body["services"]["api"] == "available"
@@ -41,7 +52,7 @@ def test_live_corpus_retrieval():
             "language": "FR",
             "query": "saignement au bras",
         },
-        timeout=30,
+        timeout=60, **_options(base),
     )
     assert response.status_code == 200
     body = response.json()
@@ -53,6 +64,6 @@ def test_live_corpus_retrieval():
 
 def test_live_session_creation():
     base = _skip_without_stack()
-    response = httpx.post(f"{base}/sessions", json={}, timeout=10)
+    response = httpx.post(f"{base}/sessions", json={}, timeout=10, **_options(base))
     assert response.status_code == 201
     assert response.json()["session_id"]

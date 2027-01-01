@@ -238,3 +238,14 @@ def test_custom_version_document_is_retrievable_with_matching_version(services):
         "2.0",
     )
     assert [hit.document.document_id for hit in hits] == ["DEMO-960"]
+
+
+def test_hybrid_filters_both_branches(make_settings):
+    settings = make_settings().model_copy(update={"hybrid_search": True})
+    store = QdrantService(settings, client=QdrantClient(":memory:"))
+    store.ensure_collection(2)
+    store.upsert_documents([_document(), _document(document_id="DEMO-901", language="EN")],
+                           [[0.1, 0.9], [1.0, 0.0]])
+    hits = store.search([1.0, 0.0], EmergencyCategory.BURN, LanguageCode.FR,
+                        "2.0", query_text="Synthetic demonstration")
+    assert [hit.document.document_id for hit in hits] == ["DEMO-900"]

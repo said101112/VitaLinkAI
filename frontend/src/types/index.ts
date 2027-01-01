@@ -24,6 +24,7 @@ export type SessionState =
   | "S5_END";
 
 export type ClassificationSource =
+  | "CONTROL"
   | "LLM"
   | "HEURISTIC_FALLBACK"
   | "SECURITY_OVERRIDE";
@@ -84,6 +85,9 @@ export interface DemoDocument {
 }
 
 export interface MessageResponse {
+  requires_answer?: boolean;
+  step_number?: number | null;
+  step_count?: number | null;
   session_id: string;
   state: SessionState;
   language: LanguageCode;

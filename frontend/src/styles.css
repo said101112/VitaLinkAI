@@ -2433,3 +2433,9 @@ button {
   .message__details dl > div { grid-template-columns: 1fr; gap: 2px; }
   .composer { max-height: 49vh; }
 }
+
+.emergency-banner__contact a { color: inherit; text-underline-offset: 3px; }
+.gps-line { display: block; width: 100%; background: #eef8f6; color: #07564e;
+  font: inherit; font-size: .8rem; padding: 6px; border: 0; cursor: pointer; overflow-wrap: anywhere; }
+.step-label { display: block; font-size: .8rem; color: #08675a; margin-bottom: .4rem; }
+.step-actions { display: flex; justify-content: center; gap: 12px; padding: 4px; }

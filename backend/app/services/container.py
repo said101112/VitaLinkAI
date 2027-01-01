@@ -62,19 +62,16 @@ class ServiceContainer:
     async def initialize(self) -> None:
         """Best-effort collection bootstrap.
 
-        Heavy sentence-transformers startup is intentionally deferred to the
-        provisioning scripts so that the API can start without downloading a
-        multi-gigabyte model.
+        Offline deployments must provision the embedding cache first.
         """
-        if self._initialized or not self.settings.qdrant_auto_init:
+        if self._initialized:
             return
+        if self.settings.presidio_enabled:
+            from app.core.privacy import redact
+            if redact("0600000000") != "[CONTACT]":
+                raise RuntimeError("Presidio self-check failed")
         self._initialized = True
-        if self.settings.embedding_provider != "hash":
-            logger.info(
-                "QDRANT_AUTO_INIT skipped for provider=%s; run "
-                "scripts/initialize_qdrant.py and scripts/ingest_corpus.py",
-                self.settings.embedding_provider,
-            )
+        if not self.settings.qdrant_auto_init:
             return
         try:
             await asyncio.to_thread(

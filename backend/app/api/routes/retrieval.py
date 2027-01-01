@@ -12,9 +12,9 @@ from app.core.exceptions import ServiceUnavailableError
 from app.models.enums import DocumentStatus
 from app.models.schemas import (
     CorpusListResponse,
+    RetrievalResult,
     RetrievalSearchRequest,
     RetrievalSearchResponse,
-    RetrievalResult,
 )
 
 logger = logging.getLogger(__name__)
@@ -31,6 +31,9 @@ async def search_documents(
         f"demonstration scenario {payload.scenario.value} language {payload.language.value}"
     )
     try:
+        if container.settings.presidio_enabled:
+            from app.core.privacy import redact
+            query = redact(query)
         vector = await asyncio.to_thread(container.embeddings.embed_query, query)
         results = await asyncio.to_thread(
             container.qdrant.search,
@@ -39,6 +42,7 @@ async def search_documents(
             payload.language,
             version,
             payload.limit or container.settings.retrieval_limit,
+            query_text=query,
         )
     except Exception as exc:
         logger.warning("retrieval endpoint failed: %s", type(exc).__name__)

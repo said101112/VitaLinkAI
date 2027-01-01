@@ -28,6 +28,16 @@ afterEach(() => {
 });
 
 describe("Bilan de démonstration", () => {
+  it("demande le GPS à l’ouverture et préserve le repère saisi entre-temps", async () => {
+    const update = vi.fn();
+    render(<Handover sessionId="demo" busy={false} onLocation={update} />);
+    expect(gps).toHaveBeenCalledTimes(1);
+    fireEvent.change(address(), {target: {value: "Entrée B"}});
+    act(() => gps.mock.calls[0][0](position));
+    expect(update).toHaveBeenLastCalledWith("Entrée B");
+    await screen.findByText(/Hall fictif/);
+  });
+
   it("attend le consentement et ne copie que sur demande", async () => {
     render(<Handover sessionId="demo" busy={false} />);
     expect(screen.getByText(/Chargement du bilan/)).toBeInTheDocument();

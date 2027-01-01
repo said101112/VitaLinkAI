@@ -17,7 +17,8 @@ RUN if [ "$INSTALL_VOICE" = "true" ]; then \
          && apt-get install -y --no-install-recommends espeak-ng \
          && rm -rf /var/lib/apt/lists/*; \
        fi
-RUN pip install --no-cache-dir -r requirements.txt \
+RUN if [ "$INSTALL_EMBEDDINGS" = "true" ]; then pip install --index-url https://download.pytorch.org/whl/cpu torch; fi \
+    && pip install --no-cache-dir -r requirements.txt \
     && if [ "$INSTALL_EMBEDDINGS" = "true" ]; then \
          pip install --no-cache-dir -r requirements-embeddings.txt; \
        fi \
@@ -38,4 +39,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)" || exit 1
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

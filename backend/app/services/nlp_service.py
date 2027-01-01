@@ -311,6 +311,10 @@ class NLPService:
             try:
                 payload = extract_json_object(raw)
                 classification = NLPClassification.model_validate(payload)
+                if self._settings and self._settings.presidio_enabled:
+                    from app.core.privacy import redact
+                    for observation in classification.observations:
+                        observation.value = redact(observation.value)
                 classification = self._apply_context_language(
                     classification, detected_language, context
                 )

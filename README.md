@@ -11,7 +11,7 @@ pédagogiques sourcés, autorisés uniquement pour la démonstration.
 > santé. Les fiches sont des paraphrases pédagogiques de sources publiques,
 > non validées cliniquement. Ne pas utiliser pour une urgence réelle.
 
-**Pour la démonstration finale, suivre en priorité le [guide de lancement](docs/final-demo.md).**
+**Pour la branche de guidage séquentiel, suivre le [guide du déploiement isolé](docs/guidage-local.md).** Les instructions HTTP ci-dessous concernent le développement.
 
 ## Sommaire
 
@@ -338,7 +338,6 @@ Toutes les variables sont documentées dans `.env.example`. Les principales :
 | `MAX_MESSAGE_LENGTH` | `2000` | Longueur maximale d'un message |
 | `SESSION_TTL_SECONDS` | `3600` | Durée de vie d'une session |
 | `SESSION_MAX_MESSAGES` | `100` | Nombre maximal de messages |
-| `VITE_EMERGENCY_CONTACT_PLACEHOLDER` | Maroc, 150 / 15 fixe | Numéro affiché, configurable |
 
 ### Workflow de réponse
 
@@ -364,7 +363,7 @@ Toutes les variables sont documentées dans `.env.example`. Les principales :
   hostiles détectées déclenchent un repli `PROMPT_INJECTION_SUSPECTED`.
 - Seuls les documents `APPROVED_DEMO` de la bonne langue, du bon scénario et
   de la bonne version peuvent être affichés.
-- Le bandeau est configurable ; les numéros 150 et 15 depuis un fixe sont documentés dans le guide final. Aucun appel automatique.
+- Le bandeau Maroc propose les liens 141, 15, 150 et 112. Aucun appel automatique.
 - L'API reste disponible même si Ollama ou Qdrant sont indisponibles.
 - Aucun secret n'est versionné ; `.env` est ignoré par Git.
 

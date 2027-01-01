@@ -42,6 +42,14 @@ function isMobileViewport(): boolean {
 
 export default function App() {
   const chat = useChat();
+  const [location, setLocation] = useState("");
+  const current = chat.messages[chat.messages.length - 1]?.response;
+  const answers = current?.language === "AR" ? ["نعم", "لا", "لا أعرف"]
+    : current?.language === "DARIJA" ? ["إيه", "لا", "ماعرفتش"]
+    : current?.language === "EN" ? ["Yes", "No", "Unsure"] : ["Oui", "Non", "Je ne sais pas"];
+  const commands = current?.requires_answer ? answers : current?.language === "AR" ? ["تم", "أعد", "لا أستطيع"]
+    : current?.language === "DARIJA" ? ["درت", "عاود", "ماقدرتش"]
+    : current?.language === "EN" ? ["Done", "Repeat", "Unable"] : ["Fait", "Répéter", "Impossible"];
   const healthState = useHealth();
   const voice = useVoiceStatus();
 
@@ -171,7 +179,12 @@ export default function App() {
           onOpenHandover={openHandover}
         />
 
-        <EmergencyBanner onOpenLimits={openLimits} />
+        <div>
+          <EmergencyBanner onOpenLimits={openLimits} language={current?.language ?? chat.preferredLanguage} />
+          {!chat.readOnly && <button className="gps-line" onClick={openHandover}>
+            {location ? "Position à dicter · " + location : "Position GPS ou repère · Ouvrir le bilan"}
+          </button>}
+        </div>
 
         <main className="chat-stage" id="conversation">
           <div className="chat-column">
@@ -210,6 +223,12 @@ export default function App() {
               onOpenSource={openSource}
             />
 
+            {current?.step_number && !chat.readOnly && !busy && (
+              <div className="step-actions">
+                {commands.map(text => <button type="button" className="button button--ghost"
+                  key={text} onClick={() => void chat.sendMessage(text)}>{text}</button>)}
+              </div>
+            )}
             <MessageInput
               onSend={(text) => void chat.sendMessage(text)}
               key={chat.activeConversationId}
@@ -233,6 +252,7 @@ export default function App() {
       </div>
 
       <HandoverDrawer
+        onLocation={setLocation}
         key={chat.activeConversationId}
         open={handoverOpen}
         onClose={() => setHandoverOpen(false)}

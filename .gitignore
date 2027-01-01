@@ -36,3 +36,5 @@ Thumbs.db
 # Local Piper TTS voices (downloaded, large)
 voices/*.onnx
 voices/*.onnx.json
+
+.local-secure/

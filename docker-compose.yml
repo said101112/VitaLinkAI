@@ -107,7 +107,6 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: /api
-        VITE_EMERGENCY_CONTACT_PLACEHOLDER: "${VITE_EMERGENCY_CONTACT_PLACEHOLDER:-Maroc : 150 (ambulance / protection civile), 15 depuis un fixe}"
     restart: unless-stopped
     networks:
       - frontend_net

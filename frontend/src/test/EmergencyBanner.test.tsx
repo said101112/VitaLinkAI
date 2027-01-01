@@ -9,7 +9,7 @@ describe("EmergencyBanner", () => {
       screen.getByRole("heading", { name: /urgence vitale/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/150.*protection civile/i),
+      screen.getByText(/15 protection civile/i),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/ne contacte pas automatiquement/i),
@@ -18,6 +18,10 @@ describe("EmergencyBanner", () => {
 
   it("ne présente pas de numéro international non vérifié", () => {
     render(<EmergencyBanner />);
-    expect(screen.queryByText(/\b(17|18|112|911)\b/)).not.toBeInTheDocument();
+    for (const number of ["141", "15", "150", "112"]) {
+      expect(screen.getByRole("link", {name: new RegExp("^" + number + " ")})).toHaveAttribute("href", "tel:" + number);
+    }
+    expect(screen.getByText(/haut-parleur/)).toBeInTheDocument();
+    expect(screen.queryByText(/\b(17|18|911)\b/)).not.toBeInTheDocument();
   });
 });

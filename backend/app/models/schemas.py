@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import datetime
 from uuid import UUID
 
@@ -158,6 +157,9 @@ class MessageResponse(BaseModel):
     clarification_required: bool
     source_type: ResponseSource
     assistant_message: str
+    requires_answer: bool = False
+    step_number: int | None = None
+    step_count: int | None = None
     document: CorpusDocument | None = None
     retrieval_score: float | None = None
     fallback_reason: FallbackReason | None = None
