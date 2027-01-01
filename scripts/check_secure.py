@@ -6,6 +6,33 @@ from pathlib import Path
 import httpx
 
 root = Path(__file__).resolve().parents[1] / ".local-secure"
+
+# Test the actual browser-style cookie login separately from API-key clients.
+with httpx.Client(
+    base_url="https://localhost:8443/",
+    verify=ssl.create_default_context(cafile=str(root / "localhost.crt")),
+    timeout=150,
+    trust_env=False,
+    follow_redirects=False,
+) as browser:
+    assert browser.get("/").status_code == 302
+    assert browser.get("/login").status_code == 200
+    assert browser.get("/api/health").status_code == 401
+    assert browser.get("/api/web-auth/check").status_code == 404
+    origin = {"Origin": "https://localhost:8443"}
+    assert browser.post("/auth/login", json={"username": "demo", "password": "invalid"},
+                        headers=origin).status_code == 401
+    protected = browser.post("/auth/login", json={"username": "demo",
+        "password": (root / "api-key.txt").read_text().strip()}, headers=origin)
+    assert protected.status_code == 204
+    cookie_header = protected.headers["set-cookie"].lower()
+    assert all(flag in cookie_header for flag in ("httponly", "secure", "samesite=strict"))
+    assert browser.get("/").status_code == 200
+    assert browser.get("/api/health").status_code == 200
+    assert browser.post("/auth/logout", headers={"Origin": "null", "Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert browser.post("/auth/logout", headers={"Origin": "null", "Sec-Fetch-Site": "same-origin"}).status_code == 303
+    assert browser.get("/api/health").status_code == 401
+    print("Web login, secure cookie and logout OK")
 with httpx.Client(
     base_url="https://localhost:8443/api/",
     verify=ssl.create_default_context(cafile=str(root / "localhost.crt")),

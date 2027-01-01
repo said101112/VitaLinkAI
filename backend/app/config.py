@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     environment: str = "local"
     log_level: str = "INFO"
     api_root_path: str = ""
+    secure_web_auth: bool = False
+    secure_auth_key_file: str = "/run/vitalink-auth/api-key.txt"
 
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
 

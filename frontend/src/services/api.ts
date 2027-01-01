@@ -39,6 +39,9 @@ function normalizeError(error: unknown): ApiError {
   }
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
+    if (status === 401 && import.meta.env.VITE_SECURE_AUTH === "true") {
+      window.location.replace("/login");
+    }
     const payload = error.response?.data as
       | { error?: { code?: string; message?: string } }
       | undefined;

@@ -44,6 +44,11 @@ export function Topbar({
         <button type="button" className="button button--ghost topbar__handover" onClick={onOpenHandover} title="Bilan et localisation">
           <FileTextIcon width={16} height={16} /> <span>Bilan</span>
         </button>
+        {import.meta.env.VITE_SECURE_AUTH === "true" && (
+          <form action="/auth/logout" method="post">
+            <button type="submit" className="button button--ghost" title="Se déconnecter">Déconnexion</button>
+          </form>
+        )}
         <StatusIndicator
           health={health}
           error={error}

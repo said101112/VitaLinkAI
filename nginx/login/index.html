@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#2f5d50">
+  <title>Connexion | VitaLinkAI</title>
+  <link rel="stylesheet" href="/login.css">
+  <script src="/login.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="brand-panel" aria-labelledby="brand-title">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">+</div>
+        <div><strong>VitaLinkAI</strong><small>Assistant pré-hospitalier</small></div>
+      </div>
+      <div class="brand-text">
+        <p class="eyebrow">Prototype académique</p>
+        <h1 id="brand-title">Un assistant local,<br>à portée de voix.</h1>
+        <p>Décrivez une situation fictive, consultez les fiches pédagogiques et préparez un bilan de démonstration.</p>
+        <div class="features">
+          <div><span class="feature-dot"></span> Traitement local et multilingue</div>
+          <div><span class="feature-dot"></span> Recherche documentaire sourcée</div>
+          <div><span class="feature-dot"></span> Accès authentifié par HTTPS</div>
+        </div>
+      </div>
+      <p class="brand-footer">ENSA Tanger · Génie informatique</p>
+    </section>
+    <section class="login-panel" aria-labelledby="login-title">
+      <div class="login-card">
+        <div class="small-mark" aria-hidden="true">+</div>
+        <h2 id="login-title">Bienvenue</h2>
+        <p class="intro">Connectez-vous à votre espace de démonstration.</p>
+        <form id="login-form" action="/auth/login" method="post" autocomplete="on">
+          <label for="username">Identifiant</label>
+          <input id="username" name="username" value="demo" autocomplete="username" required maxlength="32">
+          <label for="password">Clé d’accès</label>
+          <div class="password-field">
+            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="64" placeholder="Saisissez votre clé locale">
+            <button type="button" id="toggle-password" aria-label="Afficher la clé d’accès" aria-pressed="false">Afficher</button>
+          </div>
+          <div id="login-status" class="login-status" role="alert" hidden></div>
+          <button id="submit" type="submit" class="submit">Se connecter <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="note">Utilisez la clé d’accès générée localement par l’équipe. Aucun compte externe n’est requis.</p>
+        <div class="limits"><strong>Usage pédagogique uniquement.</strong> Ce prototype n’est pas validé médicalement et ne contacte pas les secours.</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

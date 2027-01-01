@@ -122,6 +122,11 @@ def create_app(
         )
         return response
 
+    if settings.secure_web_auth:
+        from app.api.routes.web_auth import create_auth_router
+
+        app.include_router(create_auth_router(settings.secure_auth_key_file))
+
     app.include_router(health.router)
     app.include_router(sessions.router)
     app.include_router(messages.router)

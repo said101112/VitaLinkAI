@@ -4,6 +4,9 @@ services:
     image: qdrant/qdrant:v1.20.1
   frontend:
     pull_policy: build
+    build:
+      args:
+        VITE_SECURE_AUTH: "true"
   backend:
     pull_policy: build
     build:
@@ -16,6 +19,7 @@ services:
       CORPUS_VERSION: "2.0"
       VOICE_TTS_PROVIDER: espeak
       PRESIDIO_ENABLED: "true"
+      SECURE_WEB_AUTH: "true"
       HYBRID_SEARCH: "true"
       QDRANT_COLLECTION: vitalink_hybrid_v2
       EMBEDDING_PROVIDER: sentence-transformers
@@ -29,6 +33,8 @@ services:
       VOICE_STT_ENABLED: "true"
       WHISPER_MODEL: base
       CORS_ORIGINS: https://localhost:8443
+    volumes:
+      - ./.local-secure/api-key.txt:/run/vitalink-auth/api-key.txt:ro
     healthcheck:
       start_period: 180s
   ollama:
@@ -40,6 +46,7 @@ services:
     volumes:
       - ./nginx/secure.conf:/etc/nginx/nginx.conf:ro
       - ./.local-secure:/run/vitalink:ro
+      - ./nginx/login:/usr/share/nginx/vitalink-login:ro
     networks:
       - gateway
     healthcheck:

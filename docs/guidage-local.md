@@ -12,7 +12,7 @@ Prévoir Docker Desktop avec Compose prenant en charge `!override`, PowerShell, 
 
 Avec un GPU NVIDIA configuré pour Docker, ajouter `-Gpu` pour Ollama. Le script utilise le projet `vitalink-secure`. Il prépare les images, puis deux conteneurs temporaires téléchargent BGE-M3, Whisper base et Qwen 2.5 7B. Ils ne reçoivent aucune conversation. Les téléchargements peuvent durer plusieurs heures selon le réseau. En cas d’interruption, relancer le script. Les volumes de modèles et les identifiants existants sont réutilisés.
 
-Ouvrir [l’application locale](https://localhost:8443). Le compte navigateur est `demo`. Son mot de passe est la clé du fichier local `.local-secure/api-key.txt`. Pour un client API, utiliser l’en-tête `X-API-Key`. Ne jamais mettre la clé dans une capture, une URL ou le JavaScript. Le certificat autosigné de 90 jours sert au développement. L’installation de la PWA et les permissions du navigateur peuvent nécessiter un certificat approuvé. Ne pas désactiver la vérification TLS du navigateur.
+Ouvrir [l’application locale](https://localhost:8443). L’écran VitaLinkAI de connexion remplace la fenêtre HTTP Basic. L’identifiant est `demo` et la clé d’accès se trouve dans `.local-secure/api-key.txt`. La session navigateur expire après huit heures, utilise un cookie HttpOnly/Secure/SameSite et peut être révoquée via Déconnexion. Pour un client API, utiliser l’en-tête `X-API-Key`. Ne jamais mettre la clé dans une capture, une URL ou le JavaScript. Le certificat autosigné de 90 jours sert au développement. L’installation de la PWA et les permissions du navigateur peuvent nécessiter un certificat approuvé. Ne pas désactiver la vérification TLS du navigateur.
 
 Le déploiement HTTP de développement sur 8080 est distinct. Le fichier de surcharge `native-ollama` ne fait pas partie du profil isolé.
 
@@ -23,7 +23,7 @@ docker compose -p vitalink-secure -f docker-compose.yml -f docker-compose.secure
 python scripts/check_secure.py
 ```
 
-Le second contrôle utilise le certificat local et une session fictive. Il exige une réponse 401 sans clé, vérifie la présence de Qwen et de la collection hybride, puis teste un message, une confirmation, la synthèse et la transcription de la question, et le repli en cas de réponse négative. Il supprime ensuite la session. Une transcription non vide ne mesure pas la qualité de la reconnaissance vocale. Vérifier aussi le micro sur le navigateur cible, notamment en darija. Les anciens fichiers de benchmark ne mesurent pas cette branche.
+Le second contrôle utilise le certificat local et une session fictive. Il vérifie la connexion par formulaire, la déconnexion et une réponse 401 sans clé, vérifie la présence de Qwen et de la collection hybride, puis teste un message, une confirmation, la synthèse et la transcription de la question, et le repli en cas de réponse négative. Il supprime ensuite la session. Une transcription non vide ne mesure pas la qualité de la reconnaissance vocale. Vérifier aussi le micro sur le navigateur cible, notamment en darija. Les anciens fichiers de benchmark ne mesurent pas cette branche.
 
 ## Fonctionnement du guidage
 
