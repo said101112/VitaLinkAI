@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
+from app.core.observations import validate_reported_statuses
 from app.core.security import (
     detect_language_heuristic,
     detect_prompt_injection,
@@ -93,6 +94,11 @@ RULES:
 2. Extract only facts explicitly stated by the user. Never infer age, sex, cause,
    duration, or severity. Missing facts must be omitted or status UNKNOWN.
 3. Keep observation values short and factual. Do not copy long passages.
+   IMPORTANT: consciousness_status means whether the person is conscious or
+   responds to voice; breathing_status means how the person is breathing.
+   French "conscient/consciente", Arabic "واعٍ" and Darija "wa3i" are NEVER
+   breathing status. French "respire normalement" is breathing_status.
+   When stated, extract both separately; do not put either fact in the other field.
 4. If the message is ambiguous, unrelated, or unclassifiable: category UNKNOWN,
    confidence <= 0.2, uncertainty true, clarification_required true,
    observations empty. Category UNKNOWN always requires uncertainty=true.
@@ -278,6 +284,7 @@ class NLPService:
                 classification = self._apply_context_language(
                     classification, detected_language, context
                 )
+                classification = validate_reported_statuses(classification, message)
                 return ClassificationOutcome(
                     classification=classification,
                     source=ClassificationSource.LLM,

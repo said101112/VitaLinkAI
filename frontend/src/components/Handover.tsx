@@ -106,11 +106,22 @@ function Summary({ sessionId, location }: { sessionId: string; location: string 
 
   const known: string[] = [];
   const unknown: string[] = [];
+  const knownFields = new Set<string>();
+  const unknownFields = new Set<string>();
   for (const item of items) {
     if (item.status === "KNOWN" && item.value.trim()) {
       known.push(`${OBSERVATION_LABELS[item.field] ?? item.field} : ${item.value}`);
+      knownFields.add(item.field);
     } else {
       unknown.push(OBSERVATION_LABELS[item.field] ?? item.field);
+      unknownFields.add(item.field);
+    }
+  }
+  // The API stores only explicit KNOWN facts. Absent fields must not look
+  // like a complete handover simply because no UNKNOWN entries were persisted.
+  for (const field of ["consciousness_status", "breathing_status", "time_since_onset", "patient_age_group"]) {
+    if (!knownFields.has(field) && !unknownFields.has(field)) {
+      unknown.push(OBSERVATION_LABELS[field]);
     }
   }
   const sections = [

@@ -60,3 +60,63 @@ def test_followup_collects_missing_fact_instead_of_repeating_card(build_client, 
     assert normalize_text(second["assistant_message"]) in build_allowlist(container._approved_document_contents())
     facts = client.get(f"/sessions/{sid}/summary").json()["observations"]
     assert {fact["field"] for fact in facts} >= {"reported_symptom", "consciousness_status"}
+
+
+def test_burn_followup_repairs_swapped_fields(build_client, fake_ollama_factory):
+    # Reproduce the actual Qwen 3B demo bug: consciousness labeled as breathing.
+    responses = [
+        json.dumps(make_classification_payload(category="BURN", observations=[
+            {"field": "burn_location", "value": "main", "status": "KNOWN"},
+            {"field": "other_explicit_fact", "value": "eau bouillante", "status": "KNOWN"},
+        ])),
+        json.dumps(make_classification_payload(category="BURN", observations=[
+            {"field": "breathing_status", "value": "conscient", "status": "KNOWN"},
+        ])),
+        json.dumps(make_classification_payload(category="BURN", observations=[])),
+    ]
+    client, _ = build_client(ollama=fake_ollama_factory(response=responses))
+    sid = client.post("/sessions", json={"preferred_language": "FR"}).json()["session_id"]
+    client.post(f"/sessions/{sid}/messages", json={"content": "Brûlure de la main par eau bouillante."})
+    second = client.post(f"/sessions/{sid}/messages", json={"content": "Oui, elle est consciente."}).json()
+    assert "respire-t-elle normalement" in second["assistant_message"]
+    observations = {o["field"]: o["value"] for o in client.get(f"/sessions/{sid}/summary").json()["observations"]}
+    assert observations["consciousness_status"] == "consciente"
+    assert "breathing_status" not in observations
+    third = client.post(f"/sessions/{sid}/messages", json={"content": "Elle respire normalement."}).json()
+    assert "À quel moment" in third["assistant_message"]
+    observations = {o["field"]: o["value"] for o in client.get(f"/sessions/{sid}/summary").json()["observations"]}
+    assert observations["breathing_status"] == "respire normalement"
+
+
+@pytest.mark.parametrize("message", [
+    "Elle est peut-être consciente.",
+    "Est-elle consciente ?",
+    "Je ne sais pas si elle est consciente.",
+    "Oui.",
+])
+def test_status_guard_does_not_invent_uncertain_observations(message):
+    from app.core.observations import validate_reported_statuses
+    from app.models.schemas import NLPClassification
+    model = NLPClassification.model_validate(make_classification_payload(category="BURN", observations=[
+        {"field": "breathing_status", "value": "conscient", "status": "KNOWN"},
+    ]))
+    assert not validate_reported_statuses(model, message).observations
+
+
+def test_status_guard_preserves_negation_and_keeps_separate_fields():
+    from app.core.observations import validate_reported_statuses
+    from app.models.schemas import NLPClassification
+    model = NLPClassification.model_validate(make_classification_payload(category="BURN", observations=[]))
+    fixed = validate_reported_statuses(model, "Elle est inconsciente et respire normalement.")
+    observations = {o.field.value: o.value for o in fixed.observations}
+    assert observations == {"consciousness_status": "inconsciente", "breathing_status": "respire normalement"}
+
+
+def test_status_guard_handles_compatible_clauses():
+    from app.core.observations import validate_reported_statuses
+    from app.models.schemas import NLPClassification
+    model = NLPClassification.model_validate(make_classification_payload(category="BURN", observations=[]))
+    fixed = validate_reported_statuses(model, "La personne est consciente, répond à la voix et respire normalement.")
+    assert {o.field.value: o.value for o in fixed.observations} == {
+        "consciousness_status": "consciente", "breathing_status": "respire normalement",
+    }

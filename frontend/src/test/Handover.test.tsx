@@ -34,6 +34,8 @@ describe("Bilan de démonstration", () => {
     expect(await screen.findByText("Lieu indiqué : Hall fictif")).toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledWith("/sessions/demo/summary");
     expect(screen.getByText("Heure")).toBeInTheDocument();
+    expect(screen.getByText("Conscience")).toBeInTheDocument();
+    expect(screen.getByText("Respiration")).toBeInTheDocument();
     expect(gps).not.toHaveBeenCalled();
     locate();
     act(() => gps.mock.calls[0][0](position));
