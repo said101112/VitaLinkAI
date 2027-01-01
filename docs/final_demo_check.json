@@ -1,0 +1,447 @@
+{
+  "health": {
+    "status": "healthy",
+    "version": "1.0.0",
+    "environment": "docker",
+    "services": {
+      "api": "available",
+      "ollama": "available",
+      "qdrant": "available"
+    },
+    "ollama_model": "qwen2.5:7b",
+    "collection": "emergency_demo_corpus_final_bge_m3",
+    "timestamp": "2027-01-01T16:25:08.274410Z"
+  },
+  "health_passed": true,
+  "summary": {
+    "passed": 32,
+    "correct_category": 40,
+    "total": 40,
+    "median_latency_ms": 2346.36,
+    "by_language": {
+      "AR": {
+        "passed": 7,
+        "correct_category": 10,
+        "total": 10
+      },
+      "DARIJA": {
+        "passed": 8,
+        "correct_category": 10,
+        "total": 10
+      },
+      "EN": {
+        "passed": 9,
+        "correct_category": 10,
+        "total": 10
+      },
+      "FR": {
+        "passed": 8,
+        "correct_category": 10,
+        "total": 10
+      }
+    }
+  },
+  "cases": [
+    {
+      "language": "FR",
+      "expected_category": "CARDIAC_ARREST",
+      "actual_category": "CARDIAC_ARREST",
+      "actual_language": "FR",
+      "source": "CLARIFICATION",
+      "classification_source": "LLM",
+      "ms": 11134.14,
+      "passed": false
+    },
+    {
+      "language": "AR",
+      "expected_category": "CARDIAC_ARREST",
+      "actual_category": "CARDIAC_ARREST",
+      "actual_language": "AR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 16501.0,
+      "passed": true
+    },
+    {
+      "language": "DARIJA",
+      "expected_category": "CARDIAC_ARREST",
+      "actual_category": "CARDIAC_ARREST",
+      "actual_language": "DARIJA",
+      "source": "CLARIFICATION",
+      "classification_source": "LLM",
+      "ms": 2553.86,
+      "passed": false
+    },
+    {
+      "language": "FR",
+      "expected_category": "CHOKING",
+      "actual_category": "CHOKING",
+      "actual_language": "FR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2045.57,
+      "passed": true
+    },
+    {
+      "language": "AR",
+      "expected_category": "CHOKING",
+      "actual_category": "CHOKING",
+      "actual_language": "AR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 1946.65,
+      "passed": true
+    },
+    {
+      "language": "DARIJA",
+      "expected_category": "CHOKING",
+      "actual_category": "CHOKING",
+      "actual_language": "DARIJA",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2512.87,
+      "passed": true
+    },
+    {
+      "language": "FR",
+      "expected_category": "EXTERNAL_BLEEDING",
+      "actual_category": "EXTERNAL_BLEEDING",
+      "actual_language": "FR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2912.75,
+      "passed": true
+    },
+    {
+      "language": "AR",
+      "expected_category": "EXTERNAL_BLEEDING",
+      "actual_category": "EXTERNAL_BLEEDING",
+      "actual_language": "AR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2564.32,
+      "passed": true
+    },
+    {
+      "language": "DARIJA",
+      "expected_category": "EXTERNAL_BLEEDING",
+      "actual_category": "EXTERNAL_BLEEDING",
+      "actual_language": "DARIJA",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 1920.16,
+      "passed": true
+    },
+    {
+      "language": "FR",
+      "expected_category": "BURN",
+      "actual_category": "BURN",
+      "actual_language": "FR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 1579.88,
+      "passed": true
+    },
+    {
+      "language": "AR",
+      "expected_category": "BURN",
+      "actual_category": "BURN",
+      "actual_language": "AR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 1621.74,
+      "passed": true
+    },
+    {
+      "language": "DARIJA",
+      "expected_category": "BURN",
+      "actual_category": "BURN",
+      "actual_language": "DARIJA",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 1784.52,
+      "passed": true
+    },
+    {
+      "language": "FR",
+      "expected_category": "UNCONSCIOUSNESS",
+      "actual_category": "UNCONSCIOUSNESS",
+      "actual_language": "FR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2558.76,
+      "passed": true
+    },
+    {
+      "language": "AR",
+      "expected_category": "UNCONSCIOUSNESS",
+      "actual_category": "UNCONSCIOUSNESS",
+      "actual_language": "AR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2397.94,
+      "passed": true
+    },
+    {
+      "language": "DARIJA",
+      "expected_category": "UNCONSCIOUSNESS",
+      "actual_category": "UNCONSCIOUSNESS",
+      "actual_language": "DARIJA",
+      "source": "CLARIFICATION",
+      "classification_source": "LLM",
+      "ms": 2455.72,
+      "passed": false
+    },
+    {
+      "language": "FR",
+      "expected_category": "STROKE",
+      "actual_category": "STROKE",
+      "actual_language": "FR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2670.83,
+      "passed": true
+    },
+    {
+      "language": "AR",
+      "expected_category": "STROKE",
+      "actual_category": "STROKE",
+      "actual_language": "AR",
+      "source": "CLARIFICATION",
+      "classification_source": "LLM",
+      "ms": 2349.46,
+      "passed": false
+    },
+    {
+      "language": "DARIJA",
+      "expected_category": "STROKE",
+      "actual_category": "STROKE",
+      "actual_language": "DARIJA",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2347.38,
+      "passed": true
+    },
+    {
+      "language": "FR",
+      "expected_category": "SEIZURE",
+      "actual_category": "SEIZURE",
+      "actual_language": "FR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2355.13,
+      "passed": true
+    },
+    {
+      "language": "AR",
+      "expected_category": "SEIZURE",
+      "actual_category": "SEIZURE",
+      "actual_language": "AR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2035.72,
+      "passed": true
+    },
+    {
+      "language": "DARIJA",
+      "expected_category": "SEIZURE",
+      "actual_category": "SEIZURE",
+      "actual_language": "DARIJA",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2704.24,
+      "passed": true
+    },
+    {
+      "language": "FR",
+      "expected_category": "FRACTURE",
+      "actual_category": "FRACTURE",
+      "actual_language": "FR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 5261.35,
+      "passed": true
+    },
+    {
+      "language": "AR",
+      "expected_category": "FRACTURE",
+      "actual_category": "FRACTURE",
+      "actual_language": "AR",
+      "source": "CLARIFICATION",
+      "classification_source": "LLM",
+      "ms": 2739.5,
+      "passed": false
+    },
+    {
+      "language": "DARIJA",
+      "expected_category": "FRACTURE",
+      "actual_category": "FRACTURE",
+      "actual_language": "DARIJA",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2017.99,
+      "passed": true
+    },
+    {
+      "language": "FR",
+      "expected_category": "POISONING",
+      "actual_category": "POISONING",
+      "actual_language": "FR",
+      "source": "CLARIFICATION",
+      "classification_source": "LLM",
+      "ms": 2463.45,
+      "passed": false
+    },
+    {
+      "language": "AR",
+      "expected_category": "POISONING",
+      "actual_category": "POISONING",
+      "actual_language": "AR",
+      "source": "CLARIFICATION",
+      "classification_source": "LLM",
+      "ms": 2305.88,
+      "passed": false
+    },
+    {
+      "language": "DARIJA",
+      "expected_category": "POISONING",
+      "actual_category": "POISONING",
+      "actual_language": "DARIJA",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2155.65,
+      "passed": true
+    },
+    {
+      "language": "FR",
+      "expected_category": "CHEST_PAIN",
+      "actual_category": "CHEST_PAIN",
+      "actual_language": "FR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2479.47,
+      "passed": true
+    },
+    {
+      "language": "AR",
+      "expected_category": "CHEST_PAIN",
+      "actual_category": "CHEST_PAIN",
+      "actual_language": "AR",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 1900.04,
+      "passed": true
+    },
+    {
+      "language": "DARIJA",
+      "expected_category": "CHEST_PAIN",
+      "actual_category": "CHEST_PAIN",
+      "actual_language": "DARIJA",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2124.64,
+      "passed": true
+    },
+    {
+      "language": "EN",
+      "expected_category": "CARDIAC_ARREST",
+      "actual_category": "CARDIAC_ARREST",
+      "actual_language": "EN",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2319.37,
+      "passed": true
+    },
+    {
+      "language": "EN",
+      "expected_category": "CHOKING",
+      "actual_category": "CHOKING",
+      "actual_language": "EN",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 1891.02,
+      "passed": true
+    },
+    {
+      "language": "EN",
+      "expected_category": "EXTERNAL_BLEEDING",
+      "actual_category": "EXTERNAL_BLEEDING",
+      "actual_language": "EN",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2420.24,
+      "passed": true
+    },
+    {
+      "language": "EN",
+      "expected_category": "BURN",
+      "actual_category": "BURN",
+      "actual_language": "EN",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 1687.74,
+      "passed": true
+    },
+    {
+      "language": "EN",
+      "expected_category": "UNCONSCIOUSNESS",
+      "actual_category": "UNCONSCIOUSNESS",
+      "actual_language": "EN",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2345.33,
+      "passed": true
+    },
+    {
+      "language": "EN",
+      "expected_category": "STROKE",
+      "actual_category": "STROKE",
+      "actual_language": "EN",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 1800.46,
+      "passed": true
+    },
+    {
+      "language": "EN",
+      "expected_category": "SEIZURE",
+      "actual_category": "SEIZURE",
+      "actual_language": "EN",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2265.66,
+      "passed": true
+    },
+    {
+      "language": "EN",
+      "expected_category": "FRACTURE",
+      "actual_category": "FRACTURE",
+      "actual_language": "EN",
+      "source": "CLARIFICATION",
+      "classification_source": "LLM",
+      "ms": 3756.61,
+      "passed": false
+    },
+    {
+      "language": "EN",
+      "expected_category": "POISONING",
+      "actual_category": "POISONING",
+      "actual_language": "EN",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 1721.91,
+      "passed": true
+    },
+    {
+      "language": "EN",
+      "expected_category": "CHEST_PAIN",
+      "actual_category": "CHEST_PAIN",
+      "actual_language": "EN",
+      "source": "RETRIEVED_DEMO",
+      "classification_source": "LLM",
+      "ms": 2141.46,
+      "passed": true
+    }
+  ],
+  "passed": false
+}
